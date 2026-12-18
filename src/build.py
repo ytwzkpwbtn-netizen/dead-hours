@@ -1,0 +1,10 @@
+import os,re
+SRC=os.path.dirname(os.path.abspath(__file__))
+rd=lambda f:open(os.path.join(SRC,f)).read()
+game=rd('game.js')
+t=rd('template.html').replace('{{GAME}}',game)
+ver=re.search(r"const VERSION='([^']+)'",game).group(1)
+sw=os.path.join(SRC,'..','sw.js');s=open(sw).read()
+s=re.sub(r"const CACHE='[^']*'","const CACHE='deadhours-v"+ver+"'",s,count=1);open(sw,'w').write(s)
+out=os.path.join(SRC,'..','index.html');open(out,'w').write(t)
+print('version',ver,'built',len(t),'bytes')
