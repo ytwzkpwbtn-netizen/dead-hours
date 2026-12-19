@@ -70,8 +70,9 @@ function renderDay(){
   drawTownMap(mx,54,mw,VH-60);
   board(px,52,panelW,VH-56,'dark');
   const cw=(panelW-24)/2,fd=foodDays(),need=eatersOn(G.day+1);
-  resChip(px+8,58,cw,40,'food','FOOD',G.food,fd+(fd===1?' day':' days'),G.food<need?'#d06a50':CREAM);
-  resChip(px+16+cw,58,cw,40,'surv','GROUP',partySize(),'eat '+need+'/day');
+  const fast=G.crew.filter(c=>c.perks&&c.perks.includes('frugal')&&(G.day+1)%2===0);
+  resChip(px+8,58,cw,40,'food','FOOD',G.food,'-'+need+'/day',G.food<need?'#d06a50':CREAM);
+  resChip(px+16+cw,58,cw,40,'surv','GROUP',partySize(),fast.length?(fast.length>1?fast.length+' fast':fitText(fast[0].n,52,8.5,'normal')+' fasts'):'');
   resChip(px+8,102,cw,40,'mats','MATERIALS',G.mats,'');
   resChip(px+16+cw,102,cw,40,'ammo','AMMO',Math.floor(G.ammo),'');
   T('BARRICADE',px+10,153,10,'#b8aa8c','left','normal');
@@ -89,7 +90,7 @@ function renderDay(){
   const plan=[];if(tk.length)plan.push(tk.length+' search'+(tk.length>1?'es':'')+' ('+tickedHours()+'h)');if(G.repairH)plan.push('repair ('+G.repairH+'h)');
   T('PLAN',px+10,238,11,'#d8ccb0','left','stencil');wrap(plan.length?plan.join(', '):'nothing yet - tick buildings on the map',panelW-20,10,'normal').slice(0,2).forEach((l,k)=>T(l,px+10,253+k*13,10,plan.length?CREAM:'#8a8070','left','normal'));
   if(G.food<need)T('Not enough food for tomorrow!',px+10,285,10,'#e07050','left','normal');
-  else if(canTravel())T('You can travel: see the map arrow',px+10,285,10,'#a8c27a','left','normal');
+  else T('Food lasts '+fd+' day'+(fd===1?'':'s'),px+10,285,10,'#a89a7e','left','normal');
   btn(px+8,VH-58,panelW-16,48,'Go to next night',pressGo,{line:C.amber,sz:16,sub:plan.length?'carry out the plan':'rest until dark',dis:!!G.ui});
   if(!G.ui&&!tk.length&&!G.repairH&&t.bs.some(b=>!b.searched)&&stateT<8){paper(mx+mw/2-160,VH-40,320,26);T('Tap buildings to tick them for searching',mx+mw/2,VH-26,11.5,INK.txt,'center','normal');}
   if(G.flash&&G.flash.t>0){paper(mx+mw/2-210,VH-46,420,32,'#e2c9b0');T(fitText(G.flash.s,400,12,'normal'),mx+mw/2,VH-29,12,INK.red,'center','normal');}

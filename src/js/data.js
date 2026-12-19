@@ -42,6 +42,7 @@ const BT={
   police:  {n:'Police Station', h:[5,5],hint:'ammo',food:[.3,1,3],              ammo:[.95,40,80],surv:.25,trap:.2, wp:.45},
   army:    {n:'Army Surplus',   h:[5,6],hint:'ammo',food:[.4,1,4],  mats:[.4,1,4],  ammo:[1,55,100],          trap:.45,wp:.6},
   gas:     {n:'Gas Station',    h:[2,3],hint:'gas', food:[.55,1,3], mats:[.4,1,2],  ammo:[.15,3,8],           trap:.45},
+  farm:    {n:'Farmhouse',      h:[3,4],hint:'food',food:[.95,3,7],  mats:[.4,1,3],  ammo:[.3,3,8],  surv:.14,trap:.05,wp:.05},
   clinic:  {n:'Clinic',         h:[4,5],hint:'surv',food:[.35,1,2], mats:[.2,1,2],               surv:.45},
 };
 const TRAPS={bear:{n:'Bear Trap',n0:3},mine:{n:'Land Mine',n0:2},gas:{n:'Gas Cylinder',n0:4}};
@@ -60,32 +61,38 @@ const PERKS={
 };
 const NAMES=['Sam','Mara','Dex','Ines','Jonah','Tess','Rook','Pia','Cole','Wren','Abe','Nico','June','Otis','Lena','Hal'];
 const TOWN_POOL=['Pinecrest','Marlow Heights','Ashgrove','Kingsbridge','Redmill','Dunmore','Fenwick','Stillwater','Cold Ridge','Elm Falls','Brackton','Graysville','Millbrook','Copper Hill'];
-const STYLES=['church','store','mill','office','garage','station','barn','motel'];
+const SHELTERS={village:['church','barn','garage','motel'],rural:['mill','barn','garage','motel','church'],town:['office','station','store','mill','motel']};
 
 /* ---------- world: towns in layers, each with 1-2 routes in and out ---------- */
-function makeWorld(){
-  const sizes=[1,2,ri(2,3),ri(2,3),2,1],L=sizes.length,names=shuffle(TOWN_POOL.slice()),styles=[],nodes=[],layers=[];
-  const tierOf=[1,2,3,3,4,5],diffOf=[0,1,1.9,2.6,3.2,3.8];
+// three kinds of place, escalating toward the city. Each kind has several street layouts (see roadsFor in townmap.js)
+const KINDS={village:{n:'small village',base:10,pop:[.7,.95],lays:3},rural:{n:'rural town',base:11,pop:[.85,1.1],lays:3},town:{n:'town',base:12,pop:[1,1.3],lays:3},city:{n:'port city',base:14,pop:[1.05,1.15],lays:2}};
+function kindFor(l,L){if(l===L-1)return'city';const r=Math.random();
+  if(l===0)return'village';if(l===1)return r<.8?'village':'rural';if(l===2)return r<.2?'village':r<.8?'rural':'town';if(l===3)return r<.35?'rural':'town';return'town';}
+function tryWorld(fixed){
+  const sizes=fixed||[1,2,ri(3,4),ri(3,4),2,1],L=sizes.length,names=shuffle(TOWN_POOL.slice()),styles=[],nodes=[],layers=[];
+  const tierOf=[1,2,3,3,4,5],diffOf=[0,1,1.9,2.6,3.2,3.8],YS=[[.5],[.3,.7],[.16,.5,.84],[.12,.38,.62,.88]];
   for(let l=0;l<L;l++){const n=sizes[l],arr=[];
-    for(let j=0;j<n;j++){const first=l===0,last=l===L-1;let inside=first?'house':last?'terminal':null;
-      if(!inside){if(!styles.length)styles.push(...shuffle(STYLES.slice()));inside=styles.pop();}
-      nodes.push({id:nodes.length,layer:l,name:first?'Hollowbrook':last?'Harbor City':names.pop(),tier:l===3?ri(3,4):tierOf[l],diff:diffOf[l],
-        pop:first?1:last?1.1:Math.round(rnd(.75,1.3)*100)/100,bar:first?80:last?70:ri(45,75),inside,final:last,
-        x:l/(L-1),y:clamp((j+1)/(n+1)+(n>1?rnd(-.07,.07):rnd(-.06,.06)),.12,.88)});
+    for(let j=0;j<n;j++){const first=l===0,last=l===L-1,kind=kindFor(l,L),K=KINDS[kind];let inside=first?'house':last?'terminal':null;
+      if(!inside){const pool=SHELTERS[kind].filter(s=>!styles.includes(s));inside=pick(pool.length?pool:SHELTERS[kind]);styles.push(inside);}
+      nodes.push({id:nodes.length,layer:l,kind,lay:ri(0,K.lays-1),name:first?'Hollowbrook':last?'Harbor City':names.pop(),tier:l===3?ri(3,4):tierOf[l],diff:diffOf[l],
+        pop:first?1:last?1.1:Math.round(rnd(K.pop[0],K.pop[1])*100)/100,bar:first?80:last?70:ri(45,75),inside,final:last,
+        x:clamp(l/(L-1)+(l>0&&l<L-1?(j%2?.025:-.025)+rnd(-.015,.015):0),0,1),y:clamp(YS[n-1][j]+(n>1?rnd(-.045,.045):rnd(-.08,.08)),.1,.9)});
       arr.push(nodes.length-1);}
     layers.push(arr);}
   const edges=[];
   for(let l=0;l<L-1;l++){const A=layers[l],B=layers[l+1];let es=null;
-    for(let tries=0;tries<120&&!es;tries++){let i=0,j=0;const e=[[0,0]];
+    for(let tries=0;tries<400&&!es;tries++){let i=0,j=0;const e=[[0,0]];
       while(i<A.length-1||j<B.length-1){let st;if(i===A.length-1)st='j';else if(j===B.length-1)st='i';else{const r=Math.random();st=r<.34?'i':r<.68?'j':'d';}
         if(st==='i')i++;else if(st==='j')j++;else{i++;j++;}e.push([i,j]);}
       const od=A.map(()=>0),id=B.map(()=>0);e.forEach(([a,b])=>{od[a]++;id[b]++;});
       if(od.every(d=>d>=1&&d<=2)&&id.every(d=>d>=1&&d<=2))es=e;}
+    if(!es)return null;
     for(const [a,b] of es){const na=nodes[A[a]],nb=nodes[B[b]];edges.push({a:na.id,b:nb.id,days:clamp(Math.round(1+Math.random()*1.7+Math.abs(na.y-nb.y)*2.4),1,4)});}}
   for(const n of nodes){const out=edges.filter(e=>e.a===n.id);if(out.length===2&&out[0].days===out[1].days)out[Math.random()<.5?0:1].days+=out[0].days>=3?-1:1;}
   return{nodes,edges};
 }
-function townBlurb(n){const busy=n.pop>1.15?'crowded':n.pop<.9?'quiet':'';return(busy?busy+' ':'')+['','small town','market town','county town','river town','city'][n.tier];}
+function makeWorld(){for(let k=0;k<60;k++){const w=tryWorld();if(w)return w;}return tryWorld([1,2,2,2,2,1]);}
+function townBlurb(n){return KINDS[n.kind].n;}
 
 /* ---------- town + loot generation ---------- */
 function pickWeapon(tier,owned){
@@ -99,18 +106,25 @@ function rollLoot(t,tier){const d=BT[t],L={food:0,mats:0,ammo:0,surv:false,wp:fa
   const amt=(s,k)=>s&&Math.random()<s[0]?Math.max(1,Math.round(ri(s[1],s[2])*k)):0;
   L.food=amt(d.food,1+.08*(tier-1));L.mats=amt(d.mats,1+.08*(tier-1));L.ammo=amt(d.ammo,1+.08*(tier-1));
   L.surv=Math.random()<(d.surv||0);L.wp=Math.random()<(d.wp||0);L.trap=Math.random()<(d.trap||0)?rollTrap(t):null;return L;}
+const POOLS={
+  village:['house','house','house','house','house','farm','farm','corner','diner','gas','hardware','gun','clinic'],
+  rural:['house','house','house','farm','farm','corner','diner','gas','hardware','gun','clinic','apt'],
+  town:['house','house','house','apt','apt','corner','diner','gas','hardware','gun','clinic','mart','police'],
+  city:['house','house','apt','apt','apt','corner','diner','gas','hardware','gun','clinic','mart','police','police','army','army'],
+};
 function makeTown(node){
-  const tier=node.tier,comp=['house','house','house','apt','corner','gas','gun','clinic','hardware','mart','diner'];
-  if(tier>=2)comp.push('house');if(tier>=3)comp.push('police','apt');if(tier>=4)comp.push('army');if(node.final)comp.push('police','army');
-  const need=['gun','hardware',pick(['corner','mart','diner'])],rest=shuffle(comp.filter(t=>!need.includes(t)));
-  const count=clamp(Math.round(comp.length*node.pop),8,13),types=need.concat(rest).slice(0,count);
+  const kind=node.kind||'town',tier=node.tier,comp=POOLS[kind].slice();
+  if(kind==='town'&&tier>=4)comp.push('army');
+  const food={village:['corner','farm'],rural:['corner','diner','farm'],town:['corner','diner','mart'],city:['mart','diner','corner']}[kind];
+  const need=['gun','hardware',pick(food)],rest=shuffle(comp.filter(t=>!need.includes(t)));
+  const count=clamp(Math.round(KINDS[kind].base*node.pop),6,14),types=need.concat(rest).slice(0,count);
   const bs=types.map((t,i)=>({type:t,cell:i,hours:ri(BT[t].h[0],BT[t].h[1]),searched:false,loot:rollLoot(t,tier)}));
   if(node.layer===0){   // first town: two survivors, a revolver, some gas cylinders
-    const hs=bs.filter(b=>b.type==='clinic'||b.type==='apt').concat(shuffle(bs.filter(b=>b.type==='house')));for(let i=0;i<2&&i<hs.length;i++)hs[i].loot.surv=true;
+    const hs=bs.filter(b=>b.type==='clinic'||b.type==='apt').concat(shuffle(bs.filter(b=>b.type==='house'||b.type==='farm')));for(let i=0;i<2&&i<hs.length;i++)hs[i].loot.surv=true;
     const g=bs.find(b=>b.type==='gun');if(g){g.loot.wp=true;g.loot.fixed='revolver';}
     const gs=bs.find(b=>b.type==='gas');if(gs&&!gs.loot.trap)gs.loot.trap={k:'gas',n:4};}
   if(!bs.some(b=>b.loot.wp)){const g=bs.find(b=>b.type==='gun')||bs[0];g.loot.wp=true;}
-  return{n:node.name,id:node.id,tier,stage:node.layer,diff:node.diff,pop:node.pop,final:node.final,barMax:node.bar,bs,nights:0,inside:node.inside,barr:makeBarricade(node.inside)};
+  return{n:node.name,id:node.id,kind,lay:node.lay||0,tier,stage:node.layer,diff:node.diff,pop:node.pop,final:node.final,barMax:node.bar,bs,nights:0,inside:node.inside,barr:makeBarricade(node.inside)};
 }
 function totalHours(t){return t.bs.reduce((a,b)=>a+b.hours,0);}
 

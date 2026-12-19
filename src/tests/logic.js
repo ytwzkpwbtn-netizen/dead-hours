@@ -45,3 +45,11 @@ dh.state='menu';dh.newGame();G=dh.G;dh.tick(0);dh.runDayNow();dh.toPrep();ok(G.p
 // 13. ammo: out of ammo falls back to pistol
 dh.state='menu';dh.newGame();G=dh.G;G.weapons.push('shotgun');G.load.you=['shotgun',null];G.ammo=0;dh.toPrep();G.load.you=['shotgun',null];dh.startNight();ok(dh.N.P.slots.join()==='shotgun,pistol','shotgun + pistol sidearm');
 console.log(fails?fails+' FAILED':'ALL PASSED');
+// town kinds escalate with depth, every kind appears, all layouts used
+{const {dh:d2}=require('./harness');const cnt={};let bad=0;const lays={};
+for(let k=0;k<400;k++){d2.state='menu';d2.newGame();const W=d2.G.world;
+  for(const n of W.nodes){cnt[n.layer+n.kind]=(cnt[n.layer+n.kind]||0)+1;lays[n.kind+n.lay]=1;
+    if(n.layer===0&&n.kind!=='village')bad++;if(n.final&&n.kind!=='city')bad++;if(n.layer===4&&n.kind!=='town')bad++;if(n.layer===1&&n.kind==='town')bad++;}
+  if(W.nodes.some(n=>n.layer===2)===false)bad++;}
+console.log(bad===0?'ok   ':'FAIL ','400 worlds: village first, town before the city, city last',JSON.stringify(cnt));
+console.log(Object.keys(lays).length===11?'ok   ':'FAIL ','all 11 layouts used ('+Object.keys(lays).length+')');}

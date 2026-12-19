@@ -21,6 +21,12 @@ nothing is copied. Single-file HTML5 canvas PWA, landscape only. **Completely se
   hand it to the first free slot. The LAY TRAPS arrow slides across to the shelter itself, where traps are dragged from crates onto
   the floor and tapped to pick up. Night difficulty comes from the town's depth on the map (`diff`), plus 2 zombies per extra night.
 
+## World and town kinds (v0.8)
+Towns are `village`, `rural`, `town` or `city` (KINDS in data.js) and escalate with depth: start village, then mostly villages and rural
+towns, then towns, a town before the port city. Each kind has several street layouts (`roadsFor` in townmap.js: 3 village, 3 rural,
+3 town, 2 city) chosen per node at world generation. Villages and rural towns have crop fields and farmhouses; building counts and
+pools differ per kind (`POOLS`, `KINDS.base`). The county map has 2-4 towns per column with spread-out positions.
+
 ## Layout
 `src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, ui, scene, townmap, world, day, prep, night, main (into `src/game.js`, generated and
 git-ignored, and `index.html`). Logical canvas is 400 high by 640 to 900 wide, letterboxed. `window.__dh` is the test hook.
