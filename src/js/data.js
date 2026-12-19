@@ -1,5 +1,12 @@
 /* ---------- game data ---------- */
 const DAYS_LIMIT=30,DAY_HOURS=12,MAX_CREW=4;
+/* ---------- night-scene geometry: a 3/4 view into a room. y = depth, floor fills the screen ---------- */
+const FT=96,VPY=-230,LANE_T=118,LANE_B=382;
+function SY(y){return 1.18*(y-VPY)/(LANE_B-VPY);}
+function VPX(){return VW*.42;}
+function BXB(){return VW-222;}
+function bxAt(y){return VPX()+(BXB()-VPX())*(y-VPY)/(VH-VPY);}   // barricade line recedes toward the vanishing point
+function bslope(){return (BXB()-VPX())/(VH-VPY);}
 // auto:true = holding fires continuously; otherwise one tap per shot (semi-auto, pump, bolt, break-action)
 const WEAPONS={
   pistol:  {n:'Pistol',        tier:0,mag:12, dmg:19, rate:3.6,rel:1.1,rng:560,pel:1,spr:.022,pierce:1,auto:false,give:true, snd:'pistol',  kind:'pistol',len:15},
@@ -17,11 +24,11 @@ const WEAPONS={
   rpg:     {n:'RPG',           tier:5,mag:1,  dmg:0,  rate:.8, rel:4.2,rng:900,pel:1,spr:0,   pierce:1,auto:false,give:true, snd:'boom',    kind:'rpg',   len:44,aoe:{r:95,d:420}},
 };
 const ZT={
-  normal: {hp:44, sp:25, atk:1.1,dmg:1,head:[5,-57,8.5],body:[0,-10,0,-47,10],  sz:1,   col:'#8ea67c'},
-  runner: {hp:34, sp:74, atk:.9, dmg:1,head:[7,-55,8],  body:[0,-10,2,-46,9.5], sz:1,   col:'#a3a86c'},
-  dog:    {hp:20, sp:122,atk:.7, dmg:1,head:[17,-24,6.5],body:[-14,-19,9,-21,8],sz:.8, col:'#8a7a62'},
-  fat:    {hp:180,sp:17, atk:1.5,dmg:2,head:[8,-68,11],  body:[0,-12,0,-58,19],  sz:1.2, col:'#93a07a'},
-  armored:{hp:100,sp:22, atk:1.1,dmg:1,head:[5,-59,9],   body:[0,-10,0,-49,11], sz:1.05,col:'#7f967a',armor:.22},
+  normal: {hp:44, sp:24, atk:1.1,dmg:1,sz:1,   lean:.2},
+  runner: {hp:34, sp:70, atk:.9, dmg:1,sz:.98, lean:.42},
+  dog:    {hp:20, sp:118,atk:.7, dmg:1,sz:.95, lean:0},
+  fat:    {hp:180,sp:16, atk:1.5,dmg:2,sz:1.08,lean:.1},
+  armored:{hp:100,sp:21, atk:1.1,dmg:1,sz:1.03,lean:.16,armor:.22},
 };
 const BT={
   house: {n:'House',       h:[2,4],col:'#9b7455',hint:'',   loot:{sup:.45,surv:.1, trap:.08,wp:.03}},
@@ -38,14 +45,14 @@ const BT={
 const TRAPS={bear:{n:'Bear Trap',n0:3},mine:{n:'Land Mine',n0:2},gas:{n:'Gas Cylinder',n0:4}};
 // 5 towns: one start, three choices of two, final city. trav = days (and supplies) to reach it.
 const STAGES=[
-  [{n:'Hollowbrook',tier:1,pop:1,bar:80,trav:0,d:'Where it started.'}],
-  [{n:'Pinecrest',tier:2,pop:.75,bar:60,trav:3,d:'Quiet backwoods town. Fewer buildings, longer road.'},
-   {n:'Marlow Heights',tier:2,pop:1.25,bar:55,trav:2,d:'Dense suburb. Lots to search, lots of dead.'}],
-  [{n:'Ashgrove',tier:3,pop:.8,bar:50,trav:3,d:'Sleepy mill town. Quieter nights, thin pickings.'},
-   {n:'Kingsbridge',tier:3,pop:1.3,bar:55,trav:2,d:'Busy crossroads. Good loot, big crowds.'}],
-  [{n:'Redmill',tier:4,pop:.85,bar:50,trav:3,d:'Industrial edge. Long road, fewer zombies.'},
-   {n:'Dunmore',tier:4,pop:1.25,bar:45,trav:2,d:'Packed county seat. Short road, heavy nights.'}],
-  [{n:'Harbor City',tier:5,pop:1.1,bar:70,trav:3,final:true,d:'The last boats leave from here.'}],
+  [{n:'Hollowbrook',tier:1,pop:1,bar:80,trav:0,inside:'house',d:'Where it started.'}],
+  [{n:'Pinecrest',tier:2,pop:.75,bar:60,trav:3,inside:'church',d:'Quiet backwoods town. Fewer buildings, longer road.'},
+   {n:'Marlow Heights',tier:2,pop:1.25,bar:55,trav:2,inside:'store',d:'Dense suburb. Lots to search, lots of dead.'}],
+  [{n:'Ashgrove',tier:3,pop:.8,bar:50,trav:3,inside:'mill',d:'Sleepy mill town. Quieter nights, thin pickings.'},
+   {n:'Kingsbridge',tier:3,pop:1.3,bar:55,trav:2,inside:'office',d:'Busy crossroads. Good loot, big crowds.'}],
+  [{n:'Redmill',tier:4,pop:.85,bar:50,trav:3,inside:'garage',d:'Industrial edge. Long road, fewer zombies.'},
+   {n:'Dunmore',tier:4,pop:1.25,bar:45,trav:2,inside:'station',d:'Packed county seat. Short road, heavy nights.'}],
+  [{n:'Harbor City',tier:5,pop:1.1,bar:70,trav:3,final:true,inside:'terminal',d:'The last boats leave from here.'}],
 ];
 const NAMES=['Sam','Mara','Dex','Ines','Jonah','Tess','Rook','Pia','Cole','Wren','Abe','Nico'];
 
@@ -80,7 +87,7 @@ function makeTown(stage,opt){
     const g=bytype('gun')[0];if(g){g.loot.wp=true;g.loot.fixed='revolver';}
     const gs=bytype('gas')[0];if(gs&&!gs.loot.trap)gs.loot.trap={k:'gas',n:4};
   }
-  return {n:opt.n,tier,stage,pop:opt.pop,final:!!opt.final,barMax:opt.bar,bs,nights:0};
+  return {n:opt.n,tier,stage,pop:opt.pop,final:!!opt.final,barMax:opt.bar,bs,nights:0,inside:opt.inside,barr:makeBarricade(opt.inside)};
 }
 function totalHours(t){return t.bs.reduce((a,b)=>a+b.hours,0);}
 

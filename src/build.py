@@ -1,6 +1,6 @@
 import os,re
 SRC=os.path.dirname(os.path.abspath(__file__))
-MODS=['core','data','art','day','night','main']
+MODS=['core','data','art','scene','day','night','main']
 game='\n'.join(open(os.path.join(SRC,'js',m+'.js')).read() for m in MODS)
 open(os.path.join(SRC,'game.js'),'w').write(game)   # concatenated copy (generated; used by tools/tests)
 t=open(os.path.join(SRC,'template.html')).read().replace('{{GAME}}',game)

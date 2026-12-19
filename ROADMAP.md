@@ -3,7 +3,9 @@
       tier, supplies for travel, route choice, loadouts for you and survivors, traps, landscape side-view night with manual aiming,
       headshots, fire modes, permadeath, final stand at the docks
 - [ ] Human playtest and balance (wave curve, loot rates, time pressure)
-- [ ] Art pass: real character/zombie sprites, animated walk cycles, hit reactions, better town map art
+- [x] v0.3 Polish pass: interior per town, room-filling 3/4 perspective, grounded art style, IK animation, persistent corpses/blood/casings,
+      lighting and grain, aerial town map, knockback, swarm warning, groans, fades
+- [ ] Further art: more zombie variety in silhouettes, death animations per weapon, hand-drawn texture detail
 - [ ] More zombie variety (screamer, spitter, crawler), more weapons and per-weapon feel, melee options
 - [ ] Survivor traits (medic, mechanic) and a bigger barricade upgrade path
 - [ ] Music and ambience, touch haptics, tutorial prompts on the first night

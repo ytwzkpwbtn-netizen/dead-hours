@@ -1,13 +1,16 @@
 'use strict';
-const VERSION='0.2';
-const SAVE_KEY='deadhours_v2';
+const VERSION='0.3';
+const SAVE_KEY='deadhours_v3';
 /* ---------- helpers ---------- */
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const cv=document.getElementById('c');let ctx=cv.getContext('2d');
+function makeCanvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
+/* draw into an offscreen canvas using the same drawing functions (logical units scaled by k) */
+function withCtx(c,k,fn){const old=ctx;ctx=c.getContext('2d');ctx.save();ctx.setTransform(k,0,0,k,0,0);try{fn();}finally{ctx.restore();ctx=old;}}
 let VW=800,VH=400,SC=1,OXp=0,OYp=0,DPR=1,PADL=14,PADR=14,PORTRAIT=false;
 function resize(){
-  const W=window.innerWidth,H=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,3);
+  const W=window.innerWidth,H=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,2);
   PORTRAIT=H>W*1.05;VH=400;VW=clamp(W/H*400,640,900);SC=Math.min(W/VW,H/VH);
   OXp=(W-VW*SC)/2;OYp=(H-VH*SC)/2;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   let l=0,r=0;try{const cs=getComputedStyle(document.getElementById('sa'));l=parseFloat(cs.paddingLeft)||0;r=parseFloat(cs.paddingRight)||0;}catch(e){}
@@ -17,9 +20,9 @@ window.addEventListener('resize',resize);resize();
 
 /* ---------- palette + drawing helpers ---------- */
 const FONT='"Avenir Next Condensed","DIN Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
-const C={bg:'#0e1114',panel:'#1b2126',panel2:'#262e34',line:'#46535b',amber:'#f0b040',red:'#d2492f',green:'#86b85e',txt:'#efe8d4',dim:'#98a1a7',ink:'#19120d'};
+const C={bg:'#0c0e10',panel:'#171b1e',panel2:'#20262a',line:'#3c464c',amber:'#d2a04e',red:'#b4442f',green:'#7f9d5c',txt:'#e6e0d2',dim:'#8d959a',ink:'#0b0908'};
 function T(s,x,y,sz,col,al,wt){ctx.font=(wt||'bold')+' '+sz+'px '+FONT;ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.fillStyle=col||C.txt;ctx.fillText(s,x,y);}
-function TS(s,x,y,sz,col,al){ctx.font='bold '+sz+'px '+FONT;ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=Math.max(3,sz/6);ctx.strokeStyle=C.ink;ctx.strokeText(s,x,y);ctx.fillStyle=col||C.txt;ctx.fillText(s,x,y);}
+function TS(s,x,y,sz,col,al){ctx.font='bold '+sz+'px '+FONT;ctx.textAlign=al||'left';ctx.textBaseline='middle';const o=Math.max(1,sz/18);ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(s,x+o,y+o*1.4);ctx.fillStyle=col||C.txt;ctx.fillText(s,x,y);}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function bar(x,y,w,h,f,col,bg){rr(x,y,w,h,h/2);ctx.fillStyle=bg||'#0a0c0e';ctx.fill();if(f>0){rr(x,y,Math.max(h,w*clamp(f,0,1)),h,h/2);ctx.fillStyle=col;ctx.fill();}}
 let btns=[];
@@ -59,6 +62,8 @@ function sfx(k){const now=performance.now();if(lastSfx[k]&&now-lastSfx[k]<(k==='
     case'night':tone(110,.9,'sawtooth',.07,.6);break;
     case'dawn':tone(330,.25,'triangle',.07);setTimeout(()=>tone(440,.25,'triangle',.07),200);setTimeout(()=>tone(660,.4,'triangle',.07),400);break;
     case'bad':tone(160,.35,'sawtooth',.08,.5);break;
+    case'groan':noise(.6,.035,380);tone(rnd(62,92),.7,'sawtooth',.022,.75);break;
+    case'splinter':noise(.12,.06,1100);tone(150,.06,'triangle',.03,.5);break;
     case'scream':tone(420,.35,'sawtooth',.05,.5);break;
   }}
 
@@ -68,7 +73,8 @@ let G=null,N=null,state='menu',stateT=0,hasSave=false,BOT=null;
 const ptrs=new Map();
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({M,run:(G&&G.alive&&state!=='over'&&state!=='win'&&state!=='night')?G:null}));}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s){Object.assign(M,s.M||{});if(s.run&&s.run.town&&s.run.alive){G=s.run;hasSave=true;}}}catch(e){}}
-function setState(s){state=s;stateT=0;}
+let FADE=0;
+function setState(s){if(s!==state)FADE=.28;state=s;stateT=0;}
 
 /* ---------- input ---------- */
 function ptr(e){return{x:(e.clientX-OXp)/SC,y:(e.clientY-OYp)/SC};}

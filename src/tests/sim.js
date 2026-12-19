@@ -19,9 +19,9 @@ function dayPlan(G){
   }
 }
 function placeTraps(G){
-  G.placed=[];const bx=dh.NB_X();
-  const kinds=['mine','bear','gas'];let xs=[bx-90,bx-130,bx-170,bx-210,bx-250,bx-290];
-  for(const k of kinds){let left=G.traps[k];while(left>0&&xs.length){dh.placeTrap(k,xs.shift(),dh.LANE_T+30+Math.random()*30);left--;}}
+  G.placed=[];
+  const kinds=['mine','bear','gas'];let xs=[90,130,170,210,250,290];
+  for(const k of kinds){let left=G.traps[k];while(left>0&&xs.length){const y=dh.LANE_T+40+Math.random()*180;dh.placeTrap(k,dh.bxAt(y)-xs.shift(),y);left--;}}
 }
 function playNight(G){
   let t=0,acc=0;
@@ -30,7 +30,7 @@ function playNight(G){
     if(n&&n.zs.length&&n.banner<=0){
       if(!n._z||n._z.dead||t%12===0)n._z=n.zs.reduce((b,q)=>q.x>b.x?q:b,n.zs[0]);   // retarget ~2.5x/s like a person
       const z=n._z;
-      const sd=(1-skill)*28;const ax=z.x+(Math.random()-.5)*sd*2+8,ay=z.y-52*z.s+(Math.random()-.5)*sd*2;
+      const sd=(1-skill)*28,hd=dh.zHead(z);const ax=hd[0]+(Math.random()-.5)*sd*2,ay=hd[1]+8*z.s+(Math.random()-.5)*sd*2;
       dh.setBot({ax,ay,fire:true,tap:(t%8===0)});   // ~3.7 taps/s at 30fps; auto weapons just hold
     }else dh.setBot({ax:300,ay:300,fire:false});
     dh.update(1/30);

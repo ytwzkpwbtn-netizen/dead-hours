@@ -15,13 +15,15 @@ nothing is copied. Single-file HTML5 canvas PWA, landscape only. **Completely se
 - Repair is done in 1 hour blocks (+7 +3 per survivor). Barricade HP persists between nights and is capped per town.
 - Prepare screen: assign weapons (you: 2 slots, each survivor: 1), then lay traps on the road (bear trap, land mine, gas cylinder
   that detonates when shot). Unused traps stay on the road; triggered ones are consumed.
-- Night (landscape side view): you are stationary behind the barricade. Touch and hold to aim and fire. Automatic weapons keep
+- Night: a high 3/4 view into the building the crew is holed up in (one interior style per town: house, chapel, supermarket,
+  mill, records office, garage, police station, ferry terminal). The floor fills the screen; the dead enter from the dark left
+  and cross the room to a diagonal barricade of furniture that recedes toward the vanishing point. You are stationary behind the barricade. Touch and hold to aim and fire. Automatic weapons keep
   firing while held; semi-auto, pump, bolt and break-action weapons need a tap per shot. Headshots do x2.2 (armored zombies take
   little body damage). Ammo is unlimited, only magazines and reload times matter. Companions each use one weapon and fire slowly.
   Zombies: normal, runner, dog, fat, armored; some carry sledges or machetes and can kill companions over the barricade.
 
 ## Layout
-`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, day, night, main (into `src/game.js`, generated and
+`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, scene, day, night, main (into `src/game.js`, generated and
 git-ignored, and `index.html`). Logical canvas is 400 high by 640 to 900 wide, letterboxed. `window.__dh` is the test hook.
 
 ## Workflow
@@ -34,6 +36,9 @@ Bot (peeks only at building types, retargets ~2.5/s, taps ~3.7/s) at skill 0.4 w
 18. Real players are slower, so the 30 day clock matters more for them. Needs human playtesting. Knobs: wave size formula in
 `startNight` (night.js), loot probabilities in `BT` (data.js), crew fire rate (night.js, `rate*.32`).
 
-## Art status
-All art is procedural vector drawing (heavy ink outlines, flat shading) in `art.js`. It reads as cartoony but is far from the
-polish of the original. Next step is real hand-made or generated sprites.
+## Art direction (do not drift back to cartoon)
+Grounded and low-saturation. No ink outlines: form comes from shading (limbs are two-tone cylinders, torsos get a lit side toward the
+lamp). Realistic proportions (~7.5 heads tall), two-bone IK for knees and elbows. Interiors are drawn once to offscreen canvases
+(`scene.js`): background, a decal copy that corpses, blood and casings are stamped onto, and a half-res lighting layer (lamp by the
+crew, moonlight through boarded windows, dark entrance on the left). Film grain on top. Render resolution is capped at 2x for speed.
+Geometry lives in data.js (`FT`, `VPY`, `LANE_T/B`, `SY(y)` scale by depth, `bxAt(y)` barricade line).
