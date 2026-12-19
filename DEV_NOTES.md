@@ -4,28 +4,25 @@ A mobile-first remake in the spirit of the Flash game *The Last Stand 2*. Origin
 nothing is copied. Single-file HTML5 canvas PWA, landscape only. **Completely separate from Nightfall** (own repo, save key
 `deadhours_v2`, service-worker cache `deadhours-vN`). Do not share code or assets between the two.
 
-## Design (researched from the original, adapted)
-- A 30-day journey across 5 towns (start, 3 choices of 2 routes, final city). Reaching the final city triggers a last stand at
-  the docks; surviving that night wins. Running out of days, or the barricade falling at any point, ends the run (permadeath).
-- Each town has a generated aerial street map (`townmap.js`: main street, cross streets, winding lanes, sometimes a creek; Harbor
-  City sits on the waterfront). Buildings sit on lots facing their road, shops prefer the main street. Tap buildings to tick them,
-  then Search runs them in order and shows grouped results. Buildings each with a fixed search time (2-6h). You have 12 hours a day. Buildings can only be
-  searched once. Loot is pre-rolled when the town is generated: supplies (days of travel), weapons, survivors, traps.
-  Weapon tiers scale with the town (tier 1 revolver/chainsaw up to tier 5 AK/minigun/RPG). Symbols hint at contents ($ supplies, gun
-  weapons/traps, gas station traps). Per-town guarantees keep every town leavable.
-- Travel costs days AND the same number of supplies. Each hop offers two routes (quiet and long vs crowded and short).
-- Repair is done in 1 hour blocks (+7 +3 per survivor). Barricade HP persists between nights and is capped per town.
-- Prepare screen: assign weapons (you: 2 slots, each survivor: 1), then lay traps on the road (bear trap, land mine, gas cylinder
-  that detonates when shot). Unused traps stay on the road; triggered ones are consumed.
-- Night: a high 3/4 view into the building the crew is holed up in (one interior style per town: house, chapel, supermarket,
-  mill, records office, garage, police station, ferry terminal). The floor fills the screen; the dead enter from the dark left
-  and cross the room to a diagonal barricade of furniture that recedes toward the vanishing point. You are stationary behind the barricade. Touch and hold to aim and fire. Automatic weapons keep
-  firing while held; semi-auto, pump, bolt and break-action weapons need a tap per shot. Headshots do x2.2 (armored zombies take
-  little body damage). Ammo is unlimited, only magazines and reload times matter. Companions each use one weapon and fire slowly.
-  Zombies: normal, runner, dog, fat, armored; some carry sledges or machetes and can kill companions over the barricade.
+## Design (v0.7)
+- A 30-day run across a generated county map (`makeWorld` in data.js): six columns of towns from Hollowbrook to Harbor City. Every
+  town has 1-2 roads in and 1-2 out (tested over 500 worlds). Roads take 1-4 days; each day on the road costs one food per person.
+  Harbor City's night is the last stand; surviving it wins. Arriving after day 30, starving (3 hungry days) or a fallen barricade loses.
+- Three resources: FOOD (everyone eats 1 a day at dawn; if short, survivors leave; if you go hungry your hours halve), MATERIALS
+  (1 per hour of repair, 6 HP each), AMMO (one shared pool; pistol, chainsaw and bow never need it; auto weapons cost 0.34 a shot,
+  crew pay half). Out of ammo, the player falls back to the pistol sidearm and crew switch to pistols.
+- Day: 6 hours plus 3 per survivor. Tick buildings on the town map and set repair hours with the bottle-cap steppers; nothing happens
+  until Go to next night, which runs the plan, shows the end-of-day report, then goes to prep. A Travel arrow appears on the map only
+  when the group can afford a road; it opens the county map.
+- New shelters start half boarded up (45-70%), so every town begins with repair work.
+- Survivors roll 1-2 perks (PERKS in data.js): carpenter, scavenger, forager, tireless, light eater, marksman, quick hands, thrifty,
+  tough, trapper. Tap a survivor's card in the armory to read them.
+- Prep: the armory is a pegboard shadow board; drag weapons onto survivor cards (you have two slots), tap a weapon to unassign or to
+  hand it to the first free slot. The LAY TRAPS arrow slides across to the shelter itself, where traps are dragged from crates onto
+  the floor and tapped to pick up. Night difficulty comes from the town's depth on the map (`diff`), plus 2 zombies per extra night.
 
 ## Layout
-`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, ui, scene, townmap, day, night, main (into `src/game.js`, generated and
+`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, ui, scene, townmap, world, day, prep, night, main (into `src/game.js`, generated and
 git-ignored, and `index.html`). Logical canvas is 400 high by 640 to 900 wide, letterboxed. `window.__dh` is the test hook.
 
 ## Workflow
@@ -33,10 +30,13 @@ git-ignored, and `index.html`). Logical canvas is 400 high by 640 to 900 wide, l
    prints wins and where it lost).  4. `python3 src/tests/shot.py` (needs playwright + google-chrome) then look at `shots/`.
 5. Bump VERSION in core.js, commit, push. Only headless testing has been done; never claim phone testing.
 
-## Balance status
-Bot (peeks only at building types, retargets ~2.5/s, taps ~3.7/s) at skill 0.4 wins about 2 in 3 and usually finishes around day
-18. Real players are slower, so the 30 day clock matters more for them. Needs human playtesting. Knobs: wave size formula in
-`startNight` (night.js), loot probabilities in `BT` (data.js), crew fire rate (night.js, `rate*.32`).
+## Balance status (v0.7, bot with need-based planning and head-aim)
+`node src/tests/sim.js 100 <skill>`: skill 0.3 wins about 50%, 0.5 about 67%, 0.7 about 75%. Groups that reach Harbor City win the
+last stand 78-87% of the time. Ammo runs short at some point in about 45% of runs; food stays tight early (lowest about 6) and ends
+around 45; materials end around 25. Most losses are at the fifth stop and the final night. The bot never peeks at hidden loot.
+Knobs: loot tables `BT` (data.js), `diffOf` per map column (makeWorld), `NIGHT_K` and the final x1.2 (night.js), `AMMO_AUTO` and
+`CREW_AMMO` (night.js), `BASE_HOURS`, `CREW_HOURS`, `REPAIR_HP` (data.js). Logic checks: see the test list in tests (world shape,
+hours, eating, desertion, starvation, deadline, travel, armory drag/tap, trap drag, save phase).
 
 ## Art direction (do not drift back to cartoon)
 Grounded and low-saturation. No ink outlines: form comes from shading (limbs are two-tone cylinders, torsos get a lit side toward the

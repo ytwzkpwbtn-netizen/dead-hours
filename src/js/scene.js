@@ -7,6 +7,8 @@ const INT={
   office:  {wall:['#66625a','#57534c'],rail:true,trim:'#3a3732',floor:'carpet',f:['#3b4245','#333a3c'],win:3,where:'the county records office',pieces:['cabinet','table','door','planks']},
   garage:  {wall:['#55554e','#45453f'],block:true,trim:'#2a2a27',floor:'concrete',f:['#4d4c47','#43423e'],win:1,where:'an auto repair garage',pieces:['drum','tires','crate','planks']},
   station: {wall:['#5f6466','#4f5456'],rail:true,trim:'#2f3335',floor:'tile',f:['#5d605c','#50534f'],win:2,where:'the police station',pieces:['cabinet','table','door','sandbag']},
+  barn:    {wall:['#5a4636','#4a3a2c'],vplank:true,trim:'#2a1f16',floor:'planks',f:['#4e3d2c','#43342a'],win:2,where:'an old hay barn',pieces:['hay','pallet','planks','crate','hay']},
+  motel:   {wall:['#5c5348','#4c443a'],paper:true,trim:'#2e271f',floor:'carpet',f:['#463c46','#3c343d'],win:2,where:'a roadside motel',pieces:['mattress','door','table','cabinet','mattress']},
   terminal:{wall:['#3d474c','#323b40'],corr:true,trim:'#22282b',floor:'concrete',f:['#494c4d','#3f4243'],win:2,where:'the ferry terminal',pieces:['crate','drum','sandbag','pallet']},
 };
 const DEC=2;let SCN=null,GRAIN=null,GPAT=null;
@@ -46,6 +48,7 @@ function drawWall(I,st){
   if(I.panel){ctx.fillStyle=shade(I.trim,12);ctx.fillRect(0,FT-38,VW,38);ctx.fillStyle='rgba(0,0,0,.25)';for(let x=0;x<VW;x+=40)ctx.fillRect(x,FT-36,2,36);ctx.fillStyle=I.trim;ctx.fillRect(0,FT-40,VW,3);}
   if(I.corr){for(let x=0;x<VW;x+=7){ctx.fillStyle=(x/7)%2?'rgba(255,255,255,.035)':'rgba(0,0,0,.12)';ctx.fillRect(x,0,3.5,FT);}ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,18,VW,4);ctx.fillStyle='#2e3234';for(let x=60;x<VW;x+=180)ctx.fillRect(x,0,8,FT);}
   if(I.block){ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=1;for(let y=4,r=0;y<FT;y+=11,r++){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(VW,y);ctx.stroke();ctx.beginPath();for(let x=(r%2)*13;x<VW;x+=26){ctx.moveTo(x,y);ctx.lineTo(x,y+11);}ctx.stroke();}}
+  if(I.vplank){for(let x=0;x<VW;x+=17){ctx.fillStyle=shade(I.wall[(x/17)%2|0],Math.round(rnd(-8,8)));ctx.fillRect(x,0,16,FT);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x+16,0,1.4,FT);}ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,30,VW,3);}
   if(I.rail){ctx.fillStyle=shade(I.wall[0],-16);ctx.fillRect(0,FT-34,VW,34);ctx.fillStyle=I.trim;ctx.fillRect(0,FT-36,VW,3);}
   for(let i=0;i<16;i++){const x=rnd(0,VW),w=rnd(10,46),sg=ctx.createLinearGradient(0,0,0,FT);sg.addColorStop(0,'rgba(20,15,10,0)');sg.addColorStop(1,'rgba(20,15,10,.2)');ctx.fillStyle=sg;ctx.fillRect(x,rnd(8,40),w,FT);}
   wallProps(st);
@@ -69,6 +72,12 @@ function wallProps(st){
   else if(st==='office'||st==='station'){ctx.fillStyle='#6a5a40';ctx.fillRect(W*.62,20,70,40);for(let i=0;i<9;i++){ctx.fillStyle=pick(['#b8b2a2','#a8a090','#c8c0a8']);ctx.save();ctx.translate(W*.62+8+(i%3)*21,26+Math.floor(i/3)*12);ctx.rotate(rnd(-.15,.15));ctx.fillRect(0,0,15,10);ctx.restore();}ell(W*.84,30,9,9,0,'#2b2b2b');ell(W*.84,30,7.4,7.4,0,'#c8c4b8');
     if(st==='station'){for(let i=0;i<7;i++){ctx.fillStyle=shade('#4e5a62',i%2?-6:0);ctx.fillRect(W*.86+i*14,FT-64,13,60);ctx.fillStyle='rgba(0,0,0,.4)';for(let k=0;k<3;k++)ctx.fillRect(W*.86+i*14+3,FT-60+k*4,7,1.4);}}}
   else if(st==='garage'){ctx.fillStyle='#5a5a52';ctx.fillRect(W*.55,10,120,50);ctx.fillStyle='rgba(0,0,0,.25)';for(let x=0;x<120;x+=6)for(let y=0;y<50;y+=6)ctx.fillRect(W*.55+x+2,12+y,1.4,1.4);ctx.fillStyle='#2a2c2e';for(let i=0;i<7;i++)ctx.fillRect(W*.55+8+i*16,18+(i%3)*4,3,22-(i%3)*6);ctx.fillStyle='#4a4c4c';ctx.fillRect(W*.78,4,150,FT-6);ctx.fillStyle='rgba(0,0,0,.3)';for(let y=8;y<FT;y+=8)ctx.fillRect(W*.78,y,150,2);}
+  else if(st==='barn'){for(const hx of [W*.58,W*.66,W*.62]){const hy=hx===W*.62?FT-58:FT-30;ctx.fillStyle='#8a7440';ctx.fillRect(hx,hy,52,26);ctx.strokeStyle='rgba(60,45,20,.5)';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<12;k++){const yy=hy+3+k*2;ctx.moveTo(hx+2,yy);ctx.lineTo(hx+50,yy+rnd(-1,1));}ctx.stroke();ctx.fillStyle='rgba(40,30,10,.4)';ctx.fillRect(hx+15,hy,3,26);ctx.fillRect(hx+35,hy,3,26);}
+    ctx.strokeStyle='#3a2c1e';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(W*.8,12);ctx.lineTo(W*.84,FT-6);ctx.stroke();ctx.lineWidth=1.4;for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(W*.8+k*3,12);ctx.lineTo(W*.8+k*4,0);ctx.stroke();}
+    ctx.strokeStyle='#2a2a28';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(W*.9,24,9,0,Math.PI*2);ctx.stroke();}
+  else if(st==='motel'){wframe(W*.66,22,40,28,'#4a5a5e');ctx.fillStyle='rgba(220,200,140,.25)';ctx.beginPath();ctx.moveTo(W*.66,50);ctx.lineTo(W*.66+18,34);ctx.lineTo(W*.66+40,50);ctx.fill();
+    ctx.fillStyle='#22201e';ctx.fillRect(W*.82,FT-62,46,32);ctx.fillStyle='#3a4448';ctx.fillRect(W*.82+4,FT-58,38,24);ctx.fillStyle='#2a2622';ctx.fillRect(W*.8,FT-30,70,26);
+    ctx.fillStyle='#8a7a4a';ctx.fillRect(W*.55,26,26,16);T('12',W*.55+13,34,10,'#2a2018','center','stencil');}
   else if(st==='terminal'){ctx.fillStyle='#454c4e';ctx.fillRect(W*.5,6,170,FT-8);ctx.fillStyle='rgba(0,0,0,.35)';for(let y=10;y<FT;y+=7)ctx.fillRect(W*.5,y,170,2);for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#8a7a3a':'#222';ctx.beginPath();ctx.moveTo(W*.5+i*17,FT-12);ctx.lineTo(W*.5+i*17+17,FT-12);ctx.lineTo(W*.5+i*17+9,FT-4);ctx.lineTo(W*.5+i*17-8,FT-4);ctx.fill();}ctx.fillStyle='#1e2426';ctx.fillRect(W*.36,30,70,20);T('GATE 3',W*.36+35,40,11,'#a8a89a','center');}
 }
 function drawFloor(I){
@@ -120,7 +129,7 @@ function dressFloor(st){
   for(let k=0;k<40;k++){ctx.fillStyle='rgba(200,210,215,.18)';ctx.fillRect(rnd(30,VW*.7),rnd(FT+10,VH-6),1.4,1);}
   const P={house:[['rug',VW*.32,250],['chair',VW*.22,128],['box',VW*.12,112]],church:[['pew',VW*.2,112],['pew',VW*.5,110],['box',VW*.36,124]],store:[['cart',VW*.28,140],['can',VW*.4,300],['can',VW*.45,330],['can',VW*.36,270],['box',VW*.15,118]],
     mill:[['log',VW*.24,116],['log',VW*.4,120],['crates',VW*.62,108]],office:[['desk',VW*.18,112],['desk',VW*.48,114],['chair',VW*.3,140]],garage:[['tire',VW*.3,124],['tire',VW*.36,300],['box',VW*.15,112]],
-    station:[['desk',VW*.22,112],['chair',VW*.35,140],['box',VW*.5,118]],terminal:[['crates',VW*.2,108],['rope',VW*.34,200],['crates',VW*.52,108]]}[st]||[];
+    station:[['desk',VW*.22,112],['chair',VW*.35,140],['box',VW*.5,118]],barn:[['crates',VW*.2,108],['rope',VW*.36,180],['log',VW*.5,118]],motel:[['desk',VW*.2,112],['chair',VW*.32,136],['box',VW*.48,116]],terminal:[['crates',VW*.2,108],['rope',VW*.34,200],['crates',VW*.52,108]]}[st]||[];
   for(const p of P)prop(p[0],p[1],p[2]);
 }
 function moonShafts(I){

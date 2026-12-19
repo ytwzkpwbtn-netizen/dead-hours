@@ -220,11 +220,13 @@ const PIECES={
   cabinet:t=>{ctx.fillStyle=shade('#5c6064',t);ctx.fillRect(0,-38,20,38);for(let i=0;i<3;i++){ctx.strokeStyle='rgba(0,0,0,.35)';ctx.strokeRect(2,-36+i*12,16,10.5);ctx.fillStyle='#8a8e90';ctx.fillRect(8,-32+i*12,4,1.6);}ctx.strokeStyle=EDGE;ctx.strokeRect(0,-38,20,38);},
   sandbag:t=>{for(let r=0;r<3;r++)for(let i=0;i<2;i++)ell(6+i*13+(r%2)*5,-5-r*8,7.5,4.6,0,shade(r%2?'#6f664e':'#7a7058',t),EDGE);},
   tires:t=>{for(let i=0;i<4;i++){ell(11,-4-i*7,12,4.4,0,'#1f2123',EDGE);ell(11,-4.6-i*7,5,1.8,0,'#0e0f10');}},
+  hay:t=>{ctx.fillStyle=shade('#8a7440',t);ctx.fillRect(0,-26,28,26);ctx.strokeStyle='rgba(60,44,18,.5)';ctx.lineWidth=.8;ctx.beginPath();for(let k=0;k<11;k++){ctx.moveTo(1,-24+k*2.3);ctx.lineTo(27,-24+k*2.3+(k%3-1));}ctx.stroke();
+    ctx.fillStyle='rgba(50,36,14,.5)';ctx.fillRect(7,-26,2.4,26);ctx.fillRect(19,-26,2.4,26);ctx.fillStyle='rgba(255,240,180,.12)';ctx.fillRect(0,-26,28,2);ctx.strokeStyle=EDGE;ctx.strokeRect(0,-26,28,26);},
   cart:t=>{ctx.strokeStyle=shade('#7a7e80',t);ctx.lineWidth=1;ctx.beginPath();for(let u=0;u<=26;u+=4){ctx.moveTo(u,-30);ctx.lineTo(u+2,-6);}for(let v=-30;v<=-6;v+=6){ctx.moveTo(0,v);ctx.lineTo(28,v);}ctx.stroke();ell(4,-2,2.6,2.6,0,'#1c1c1c');ell(24,-2,2.6,2.6,0,'#1c1c1c');},
 };
 // per piece: [depth along the barricade, height, thickness, base colour] used for the solid top and end faces
 const PBOX={planks:[27,46,7,'#5a4430'],door:[24,50,8,'#5e584e'],table:[26,34,22,'#4e3a2a'],mattress:[25,38,14,'#7a7462'],shelf:[26,34,18,'#43352a'],fridge:[22,50,22,'#9a978a'],
-  pew:[30,38,16,'#3a2b20'],crate:[24,26,24,'#5e4a30'],pallet:[27,22,24,'#665538'],drum:[18,30,0,'#5a4030'],cabinet:[20,38,20,'#54585c'],sandbag:[30,22,0,''],tires:[22,30,0,''],cart:[28,30,0,'']};
+  pew:[30,38,16,'#3a2b20'],crate:[24,26,24,'#5e4a30'],pallet:[27,22,24,'#665538'],drum:[18,30,0,'#5a4030'],cabinet:[20,38,20,'#54585c'],sandbag:[30,22,0,''],hay:[28,26,22,'#7a6638'],tires:[22,30,0,''],cart:[28,30,0,'']};
 function drawPiece(p,frac){
   if(frac<=0||p.k>frac)return;
   const s=SY(p.y),x=bxAt(p.y)+p.ox*s,dmg=p.k>frac-.14,k=bslope(),B=PBOX[p.t],tone=Math.round((p.v-.5)*22);

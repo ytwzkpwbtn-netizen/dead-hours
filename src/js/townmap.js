@@ -3,9 +3,9 @@ const MH=340;
 function mapArea(){const panelW=196,px=VW-PADR-panelW,mw=px-12-PADL;return{x:PADL,y:54,w:mw,h:VH-60};}
 function mapW(){const A=mapArea();return clamp(MH*A.w/A.h,430,680);}
 // footprint [along the road, depth], setback from the kerb (parking, front yards)
-const FOOT={house:[34,26],apt:[50,38],corner:[40,30],mart:[80,50],bank:[44,34],gun:[40,30],police:[60,44],army:[66,46],gas:[62,40],clinic:[52,38]};
-const SETBACK={house:10,apt:8,corner:16,mart:30,bank:12,gun:10,police:16,army:12,gas:8,clinic:12};
-const ROOF={house:['#5a4b43','#4b4846','#63574b','#47423d','#584038'],apt:['#56595b','#5a5550'],corner:['#5d5a53'],mart:['#5f625e'],bank:['#5e6064'],gun:['#4f4a45'],police:['#4f555a'],army:['#4f533f'],gas:['#5a5650'],clinic:['#636765']};
+const FOOT={diner:[46,32],hardware:[58,40],house:[34,26],apt:[50,38],corner:[40,30],mart:[80,50],bank:[44,34],gun:[40,30],police:[60,44],army:[66,46],gas:[62,40],clinic:[52,38]};
+const SETBACK={diner:18,hardware:16,house:10,apt:8,corner:16,mart:30,bank:12,gun:10,police:16,army:12,gas:8,clinic:12};
+const ROOF={diner:['#5e5850','#5a5248'],hardware:['#5a5a54','#56544c'],house:['#5a4b43','#4b4846','#63574b','#47423d','#584038'],apt:['#56595b','#5a5550'],corner:['#5d5a53'],mart:['#5f625e'],bank:['#5e6064'],gun:['#4f4a45'],police:['#4f555a'],army:['#4f533f'],gas:['#5a5650'],clinic:['#636765']};
 const HINT={'$':'Shops like this often hold supplies.',gun:'A likely spot for weapons and traps.',gas:'Fuel, supplies, maybe traps.','':'Homes and clinics are where survivors turn up.'};
 function srand(s){s=Math.abs(s|0)%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647;}
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;}
@@ -49,7 +49,7 @@ function genTownMap(t){
     for(const q of obbPts(c,2))for(const bl of blockers)if(lineDist(q[0],q[1],bl.pts)<bl.w/2+1.5)return false;return true;};
   const order=t.bs.map((b,i)=>i).sort((i,j)=>FOOT[t.bs[j].type][0]*FOOT[t.bs[j].type][1]-FOOT[t.bs[i].type][0]*FOOT[t.bs[i].type][1]);
   for(const i of order){
-    const tp=t.bs[i].type,F=FOOT[tp],sb=SETBACK[tp],shop=!!BT[tp].hint||tp==='police'||tp==='clinic'||tp==='army';
+    const tp=t.bs[i].type,F=FOOT[tp],sb=SETBACK[tp],shop=['corner','diner','mart','hardware','gun','police','army','gas','clinic'].includes(tp);
     const scored=slots.map(s=>({s,sc:(shop?(s.main?40:0):(s.main?-12:14))+(s.lane&&tp==='house'?18:0)+s.j*14-Math.abs(s.px-MW/2)*.015})).sort((a,b)=>b.sc-a.sc);
     let got=null;
     for(const {s} of scored){const nx=-Math.sin(s.ang)*s.sd,ny=Math.cos(s.ang)*s.sd,off=s.rw/2+3+sb+F[1]/2;
@@ -130,7 +130,7 @@ function drawMapBase(t){
   for(let i=0;i<2;i++){const x=r()*MW,y=r()*MH,rad=18+r()*16;ctx.strokeStyle='rgba(90,55,25,.22)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.stroke();ctx.lineWidth=1;ctx.beginPath();ctx.arc(x+1,y+1,rad-3,.5,5);ctx.stroke();}
   const eg=ctx.createRadialGradient(MW/2,MH/2,MH*.35,MW/2,MH/2,MW*.62);eg.addColorStop(0,'rgba(0,0,0,0)');eg.addColorStop(1,'rgba(70,40,15,.45)');ctx.fillStyle=eg;ctx.fillRect(0,0,MW,MH);
   // a compass rose, hand drawn
-  ctx.save();ctx.translate(MW-30,30);ctx.strokeStyle='rgba(40,28,18,.7)';ctx.fillStyle='rgba(40,28,18,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,13,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(4,0);ctx.lineTo(0,16);ctx.lineTo(-4,0);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(4,0);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
+  ctx.save();ctx.translate(30,30);ctx.strokeStyle='rgba(40,28,18,.7)';ctx.fillStyle='rgba(40,28,18,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,13,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(4,0);ctx.lineTo(0,16);ctx.lineTo(-4,0);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(4,0);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
   ctx.font='9px '+F_STEN;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',0,-23);ctx.restore();
 }
 
@@ -140,11 +140,7 @@ function mapXf(x0,y0,w,h,MW){const s=Math.min(w/MW,h/MH);return{s,ox:x0+(w-MW*s)
 function bldScreen(B,X){return{x:X.ox+B.x*X.s,y:X.oy+B.y*X.s};}
 function hitBuilding(p){if(!MAPXF||!G)return -1;const X=MAPXF,mx=(p.x-X.ox)/X.s,my=(p.y-X.oy)/X.s,Mp=townMap(G.town);
   for(let i=0;i<Mp.bld.length;i++){const B=Mp.bld[i],c=Math.cos(-B.a),s=Math.sin(-B.a),dx=mx-B.x,dy=my-B.y,lx=dx*c-dy*s,ly=dx*s+dy*c;if(Math.abs(lx)<B.w/2+6&&Math.abs(ly)<B.h/2+6)return i;}return -1;}
-function hintIcon(kind,x,y){ctx.save();ctx.globalAlpha=.85;
-  if(kind==='$'){T('$',x,y+1,14,INK.txt,'center','marker');}
-  else if(kind==='gun'){ctx.fillStyle=INK.txt;ctx.fillRect(x-6,y-3,12,3);ctx.fillRect(x-6,y,3.6,5);ctx.fillRect(x+4,y-4.2,2,1.6);}
-  else if(kind==='gas'){ctx.fillStyle=INK.txt;ctx.fillRect(x-4,y-5,7,10);ctx.fillStyle='rgba(230,215,180,.9)';ctx.fillRect(x-2.6,y-3.4,4,3);ctx.fillStyle=INK.txt;ctx.fillRect(x+3,y-3,2,5);}
-  ctx.restore();}
+function hintIcon(kind,x,y){if(!kind)return;ctx.save();ctx.globalAlpha=.88;ell(x,y,8.5,8.5,0,'rgba(232,220,190,.55)');icon(kind,x,y,1,INK.txt);ctx.restore();}
 function labelTape(x,y,w,h,seed,col){const r=srand(seed);ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate((r()-.5)*.07);
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-w/2+1.5,-h/2+2,w,h);
   ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(w/2,-h/2);for(let i=0;i<=4;i++)ctx.lineTo(w/2+(i%2?2:-1),-h/2+h*i/4);ctx.lineTo(-w/2,h/2);for(let i=4;i>=0;i--)ctx.lineTo(-w/2+(i%2?-2:1),-h/2+h*i/4);ctx.closePath();
@@ -159,8 +155,8 @@ function drawTownMap(x0,y0,w,h){
   paper(X.ox-6,X.oy-6,mw+12,mh+12,'#d3c39f');
   ctx.drawImage(MAPCACHE.c,X.ox,X.oy,mw,mh);ctx.strokeStyle='rgba(40,25,12,.6)';ctx.lineWidth=1;ctx.strokeRect(X.ox,X.oy,mw,mh);
   tape(X.ox+6,X.oy+2,40,-.7);tape(X.ox+mw-6,X.oy+2,40,.7);tape(X.ox+6,X.oy+mh-2,40,.7);tape(X.ox+mw-6,X.oy+mh-2,40,-.7);
-  const tk=G.tick||[],used=tk.reduce((a,i)=>a+t.bs[i].hours,0),labels=[];
-  t.bs.forEach((b,i)=>{const B=Mp.bld[i],P=bldScreen(B,X),on=tk.includes(i),fits=b.hours<=G.hours-used,ext=(Math.abs(Math.sin(B.a))*B.w+Math.abs(Math.cos(B.a))*B.h)/2*X.s;
+  const tk=G.tick||[],free=freeHours(),labels=[];
+  t.bs.forEach((b,i)=>{const B=Mp.bld[i],P=bldScreen(B,X),on=tk.includes(i),fits=b.hours<=free,ext=(Math.abs(Math.sin(B.a))*B.w+Math.abs(Math.cos(B.a))*B.h)/2*X.s;
     const rad=Math.max(B.w,B.h)*X.s*.62;
     if(b.searched)markerCross(P.x,P.y,Math.min(B.w,B.h)*X.s*.42,'rgba(28,20,14,.8)');
     else if(on)markerCircle(P.x,P.y,rad+4,rad*.8+4,INK.red,i*13+5);
@@ -175,12 +171,13 @@ function drawTownMap(x0,y0,w,h){
     if(!b.searched){const hk=BT[b.type].hint;if(hk)hintIcon(hk,P.x,P.y);if(on)markerTick(P.x+rad*.75,P.y-rad*.7,11,INK.red);}
   });
   btns.push({x:x0,y:y0,w,h,fn:null,map:true});
+  if(canTravel()&&!G.ui){const bw=104,bx=X.ox+mw-bw-10,by=X.oy+10;btn(bx,by,bw,32,'Travel',openWorld,{kind:'sign',line:C.amber,sz:13});}
 }
 function mapTap(p){
-  const i=hitBuilding(p);if(i<0)return;const b=G.town.bs[i];G.tick=G.tick||[];
+  if(G.ui)return;const i=hitBuilding(p);if(i<0)return;const b=G.town.bs[i];G.tick=G.tick||[];
   if(b.searched){G.flash={t:1,s:'Already searched.'};return;}
   const ix=G.tick.indexOf(i);if(ix>=0){G.tick.splice(ix,1);sfx('tap');return;}
-  const used=G.tick.reduce((a,k)=>a+G.town.bs[k].hours,0);
-  if(used+b.hours>G.hours){sfx('bad');G.flash={t:1.4,s:'Not enough daylight: '+(G.hours-used)+'h left, '+BT[b.type].n.toLowerCase()+' needs '+b.hours+'h.'};return;}
+  const free=freeHours();
+  if(b.hours>free){flash(free<=0?'No hours left today. Untick something, or take an hour off the repairs.':'Not enough time: '+free+'h free, the '+BT[b.type].n.toLowerCase()+' takes '+b.hours+'h.');return;}
   G.tick.push(i);sfx('tap');
 }

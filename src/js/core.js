@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='0.6';
-const SAVE_KEY='deadhours_v3';
+const VERSION='0.7';
+const SAVE_KEY='deadhours_v4';
 /* ---------- helpers ---------- */
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -61,7 +61,7 @@ let M={best:0,wins:0,runs:0,mute:false};
 let G=null,N=null,state='menu',stateT=0,hasSave=false,BOT=null;
 const ptrs=new Map();
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({M,run:(G&&G.alive&&state!=='over'&&state!=='win'&&state!=='night')?G:null}));}catch(e){}}
-function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s){Object.assign(M,s.M||{});if(s.run&&s.run.town&&s.run.alive){G=s.run;hasSave=true;}}}catch(e){}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s){Object.assign(M,s.M||{});if(s.run&&s.run.town&&s.run.world&&s.run.alive){G=s.run;hasSave=true;}}}catch(e){}}
 let FADE=0;
 function setState(s){if(s!==state)FADE=.28;state=s;stateT=0;}
 

@@ -8,7 +8,8 @@ function inkCol(c){if(!PAPER)return c||C.txt;if(!c||c===C.txt||c===CREAM)return 
 function T(s,x,y,sz,col,al,wt){ctx.font=sz+'px '+fontFor(sz,wt);ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.fillStyle=inkCol(col);ctx.fillText(s,x,y);}
 function wrap(s,w,sz,wt){ctx.font=sz+'px '+fontFor(sz,wt||'normal');const out=[];let cur='';for(const wd of s.split(' ')){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>w&&cur){out.push(cur);cur=wd;}else cur=t;}out.push(cur);return out;}
 function fitText(s,w,sz,wt){ctx.font=sz+'px '+fontFor(sz,wt);if(ctx.measureText(s).width<=w)return s;while(s.length>3&&ctx.measureText(s+'...').width>w)s=s.slice(0,-1);return s+'...';}
-function seedOf(x,y,w,h){return((Math.round(x)*73856093)^(Math.round(y)*19349663)^(Math.round(w)*83492791)^Math.round(h*7))>>>0;}
+let SEEDOX=0;   // pages that slide set this so their textures stay put
+function seedOf(x,y,w,h){return((Math.round(x-SEEDOX)*73856093)^(Math.round(y)*19349663)^(Math.round(w)*83492791)^Math.round(h*7))>>>0;}
 
 /* distressed display text (stencil by default), rendered once per string and cached */
 const TXC=new Map();
@@ -76,6 +77,18 @@ function markerCross(x,y,s,col){ctx.strokeStyle=col||'rgba(20,16,12,.85)';ctx.li
 function sprayLine(x1,y1,x2,y2,w,col){const r=srand(Math.round(x1*7+y1));ctx.strokeStyle=col;ctx.lineCap='round';ctx.globalAlpha=.85;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2+(r()-.5)*4,x2,y2);ctx.stroke();ctx.globalAlpha=.35;ctx.fillStyle=col;for(let i=0;i<40;i++){const f=r(),px=x1+(x2-x1)*f+(r()-.5)*w*2.2,py=y1+(y2-y1)*f+(r()-.5)*w*2.2;ctx.fillRect(px,py,1.2,1.2);}
   for(let i=0;i<3;i++){const f=r(),px=x1+(x2-x1)*f;ctx.fillRect(px,y1+w/2,1.4,4+r()*9);}ctx.globalAlpha=1;}
 
+/* small ink icons: food, materials, ammo, survivors, weapons, traps, repairs */
+function icon(k,x,y,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s||1,s||1);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.lineCap='round';ctx.lineJoin='round';
+  switch(k){
+    case'food':ctx.fillRect(-4.5,-4,9,9);ctx.beginPath();ctx.ellipse(0,-4,4.5,1.6,0,0,7);ctx.fill();ctx.clearRect?0:0;ctx.fillStyle='rgba(255,240,210,.55)';ctx.fillRect(-4.5,-1,9,2.6);break;
+    case'mats':for(let k=0;k<3;k++)ctx.fillRect(-7+(k%2)*1.6,-5.5+k*3.9,13,3);ctx.fillStyle='rgba(255,240,210,.6)';ctx.fillRect(-5,-4.8,1.3,1.3);ctx.fillRect(3.4,-.9,1.3,1.3);ctx.fillRect(-5,3,1.3,1.3);break;
+    case'ammo':for(const dx of[-3.5,0,3.5]){ctx.fillRect(dx-1.3,-1,2.6,6);ctx.beginPath();ctx.moveTo(dx-1.3,-1);ctx.lineTo(dx,-5);ctx.lineTo(dx+1.3,-1);ctx.fill();}break;
+    case'surv':ctx.beginPath();ctx.arc(0,-3.5,2.8,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-5,6);ctx.quadraticCurveTo(-5,0,0,0);ctx.quadraticCurveTo(5,0,5,6);ctx.closePath();ctx.fill();break;
+    case'wp':ctx.fillRect(-6,-3,12,3.2);ctx.fillRect(-6,0,4,5);ctx.fillRect(3.5,-4.4,2,1.4);break;
+    case'trap':ctx.beginPath();ctx.arc(0,1,5.5,Math.PI,0);ctx.stroke();for(let i=-4;i<=4;i+=2){ctx.beginPath();ctx.moveTo(i,1);ctx.lineTo(i+.8,-2.5);ctx.stroke();}ctx.fillRect(-6.5,1,13,1.8);break;
+    case'hp':ctx.save();ctx.rotate(-.6);ctx.fillRect(-1,-1,2.2,9);ctx.fillRect(-4.5,-4,9,3.4);ctx.restore();break;
+    case'gas':ctx.fillRect(-4,-4,8,9);ctx.fillRect(1,-6,3,2.4);ctx.fillStyle='rgba(255,240,210,.55)';ctx.fillRect(-2.5,-2,5,3);break;
+  }ctx.restore();}
 /* the table everything sits on */
 let TABLE=null;
 function tableBG(){if(TABLE&&TABLE.vw===VW)return TABLE.c;const c=makeCanvas(VW*1.5,VH*1.5);withCtx(c,1.5,()=>{const r=srand(77);const ph=VH/7;
@@ -92,6 +105,9 @@ function shapePts(kind,w,h,r){
   if(kind==='tag'){const c=Math.min(h*.34,w*.2);return[[c,0],[w-1.5,1],[w,h-1.5],[c,h],[0,h-c],[0,c]];}
   if(kind==='metal'){const c1=4+r()*9,c2=3+r()*8,c3=3+r()*9;return[[c1,0],[w-c3*.4,r()*2],[w,c3*.4],[w-1,h-c2],[w-c2,h],[r()*3,h-.5],[0,h*.6],[1,c1*.7]];}
   if(kind==='crate')return[[0,0],[w,0],[w,h],[0,h]];
+  if(kind==='tall'){const p=Math.min(w*.42,24);return[[0,2],[w-p,0],[w,h/2],[w-p,h],[0,h-2],[w*.14,h/2]];}
+  if(kind==='tallL'){const p=Math.min(w*.42,24);return[[w,2],[p,0],[0,h/2],[p,h],[w,h-2],[w*.86,h/2]];}
+  if(kind==='cap'){const R0=Math.min(w,h)/2,P=[];for(let k=0;k<40;k++){const a=k/40*Math.PI*2,q=k%2?R0:R0*.86;P.push([w/2+Math.cos(a)*q,h/2+Math.sin(a)*q]);}return P;}
   const a=r()*8,b=r()*8,c=r()*8,d=r()*8,bs=5+r()*5,ch=Math.floor(r()*4);   // plank: saw-cut ends, one corner snapped off
   const P=[[a,0],[w-b,0],[w,h*.5+(r()-.5)*5],[w-c,h],[d,h],[0,h*.5+(r()-.5)*5]];
   const ci=[1,3,4,0][ch],pt=P[ci],nx=ci===1||ci===3?-1:1,ny=ci===0||ci===1?1:-1;P.splice(ci,1,[pt[0]+nx*bs,pt[1]],[pt[0]+nx*bs*.25,pt[1]+ny*bs*.7],[pt[0]+(ci===1||ci===3?-1:1)*1.2,pt[1]+ny*bs]);
@@ -108,6 +124,8 @@ function btnSfc(W,H,r,kind,look){
   else if(kind==='crate'){woodGrain(0,0,W,H,r,dis?'#3d352b':'#7a6040');ctx.fillStyle=dis?'#2a241d':'#4f3a24';ctx.fillRect(0,0,W,5);ctx.fillRect(0,H-5,W,5);ctx.fillRect(0,0,6,H);ctx.fillRect(W-6,0,6,H);
     ctx.strokeStyle=dis?'#2a241d':'#4f3a24';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(6,H-5);ctx.lineTo(W-6,5);ctx.stroke();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.beginPath();for(let x=W/4;x<W;x+=W/4){ctx.moveTo(x,5);ctx.lineTo(x,H-5);}ctx.stroke();
     for(const [x,y] of [[0,0],[W-9,0],[0,H-9],[W-9,H-9]]){ctx.fillStyle='#55585a';ctx.fillRect(x,y,9,9);rivet(x+4.5,y+4.5);}}
+  else if(kind==='cap'){const g=ctx.createRadialGradient(W*.38,H*.35,1,W/2,H/2,W/2);g.addColorStop(0,dis?'#77736a':'#c9473a');g.addColorStop(1,dis?'#45423c':'#6e1f18');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle=dis?'rgba(255,255,255,.12)':'rgba(255,230,200,.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(W/2,H/2,W*.32,0,7);ctx.stroke();scuffs(0,0,W,H,r,8,'rgba(255,255,255,.2)');ell(W*.68,H*.7,4,2.5,.4,'rgba(90,50,20,.45)');}
   else if(kind==='tag'){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,dis?'#6a6150':'#c9b27e');g.addColorStop(1,dis?'#575040':'#ab935f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     for(let k=0;k<W*H/10;k++){ctx.fillStyle=r()<.5?'rgba(80,55,25,.1)':'rgba(255,245,215,.08)';ctx.fillRect(r()*W,r()*H,1+r()*2,1);}ctx.fillStyle='rgba(90,40,25,.2)';ctx.fillRect(0,H*.7,W,2);}
   else{woodGrain(0,0,W,H,r,dis?pick(['#3b342c','#352f28']):pick(['#6e5435','#5e472c','#7a5f3d']));
@@ -122,22 +140,27 @@ function btnSfc(W,H,r,kind,look){
   else if(kind==='tag'){const c=Math.min(H*.34,W*.2),hx=c*.85+3,hy=H/2;ell(hx,hy,5,5,0,dis?'#77705f':'#d8c8a0','rgba(0,0,0,.45)');ell(hx,hy,2.6,2.6,0,'#120c08');
     ctx.strokeStyle='#b8a47a';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(hx,hy);ctx.bezierCurveTo(hx-8,hy-4,hx-10,hy-14,hx-12,-10);ctx.stroke();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.6;ctx.stroke();}
   else if(kind==='sign'){nailHead(H*.42,H*.3);nailHead(H*.42,H*.7);nailHead(W-H*.72,H/2);}
+  else if(kind==='tall'||kind==='tallL'){nailHead(W*.5,10);nailHead(W*.5,H-10);}
   else if(kind==='plank'){nailHead(9,H/2);nailHead(W-9,H/2);}
 }
-function btn(x,y,w,h,label,fn,o){o=o||{};btns.push({x,y,w,h,fn,dis:o.dis});
+let BTNOX=0;   // screen offset of a sliding page, so hit areas line up
+function btn(x,y,w,h,label,fn,o){o=o||{};btns.push({x:x+BTNOX,y,w,h,fn,dis:o.dis});
   const primary=o.line===C.amber,kind=o.kind||(primary&&w>=150?'sign':'plank'),look=o.dis?'dis':primary?'primary':'plain';
-  const pressed=PRESS&&PRESS.x===x&&PRESS.y===y&&performance.now()-PRESS.t<140,rs=srand(seedOf(x,y,w,h)),rot=(rs()-.5)*.045;
+  const pressed=PRESS&&PRESS.x===x+BTNOX&&PRESS.y===y&&performance.now()-PRESS.t<140,rs=srand(seedOf(x,y,w,h)),rot=kind==='cap'?0:(rs()-.5)*(kind==='tall'||kind==='tallL'?.02:.045);
   const wasP=PAPER;PAPER=false;ctx.save();ctx.translate(x+w/2+(pressed?1:0),y+h/2+(pressed?2:0));ctx.rotate(rot);ctx.translate(-w/2,-h/2);
   const Wd=Math.round(w),Hd=Math.round(h),key='btn'+kind+look+'|'+Wd+'|'+Hd+'|'+(seedOf(x,y,w,h)%9);let c=SFC.get(key);
   if(!c){c=makeCanvas((Wd+28)*2,(Hd+28)*2);withCtx(c,2,()=>{ctx.translate(14,14);btnSfc(Wd,Hd,srand(seedOf(x,y,w,h)%9*131+Wd),kind,look);});SFC.set(key,c);if(SFC.size>260)SFC.delete(SFC.keys().next().value);}
   ctx.drawImage(c,-14,-14,Wd+28,Hd+28);
-  const ox=kind==='sign'?-h*.12:kind==='tag'?Math.min(h*.34,w*.2)*.7:0;
-  const tc=o.dis?'#8a8070':kind==='tag'?'#3a2614':kind==='metal'?'#ece4d0':primary?'#f2e4c4':CREAM;
-  const tw=w-(kind==='sign'?h*.8:kind==='tag'?Math.min(h*.34,w*.2)*1.6:16);let sz=Math.min(o.sz||16,h*.46);
+  const ox=kind==='sign'?-h*.12:kind==='tag'?Math.min(h*.34,w*.2)*.7:kind==='tall'?-w*.08:kind==='tallL'?w*.08:0;
+  const tc=o.dis?'#8a8070':kind==='tag'?'#3a2614':kind==='metal'||kind==='cap'?'#f4ecd8':primary?'#f2e4c4':CREAM;
+  const tw=kind==='cap'?w:kind==='tall'||kind==='tallL'?w*.66:w-(kind==='sign'?h*.8:kind==='tag'?Math.min(h*.34,w*.2)*1.6:16);let sz=kind==='cap'?o.sz||14:Math.min(o.sz||16,h*.46);
   ctx.font=sz+'px '+(kind==='tag'?F_MARK:F_STEN);const lw=ctx.measureText(label).width;if(lw>tw)sz=Math.max(sz*.72,sz*tw/lw);
-  if(kind==='tag')T(fitText(label,tw,sz+1,'marker'),w/2+ox,h/2+(o.sub?-6:1),sz+1,o.dis?'#6a604e':'#2e1e10','center','marker');
+  const lines=String(label).split('\n');
+  if(o.vert){ctx.save();ctx.translate(w/2+ox,h/2);ctx.rotate(-Math.PI/2);let vs=o.sz||14;ctx.font=vs+'px '+F_STEN;const vw=ctx.measureText(label).width;if(vw>h*.78)vs*=h*.78/vw;TS(label,0,1,vs,tc,'center');ctx.restore();}
+  else if(lines.length>1){const lh=sz*1.15;lines.forEach((ln,k)=>TS(fitText(ln,tw,sz,'stencil'),w/2+ox,h/2+(k-(lines.length-1)/2)*lh+(o.sub?-8:0),sz,tc,'center'));}
+  else if(kind==='tag')T(fitText(label,tw,sz+1,'marker'),w/2+ox,h/2+(o.sub?-6:1),sz+1,o.dis?'#6a604e':'#2e1e10','center','marker');
   else TS(fitText(label,tw,sz,'stencil'),w/2+ox,h/2+(o.sub?-6:1),sz,tc,'center');
-  if(o.sub)T(fitText(o.sub,tw,10.5,'normal'),w/2+ox,h/2+10,10.5,o.dis?'#6a6258':kind==='tag'?'#5a4428':'#d6c8a6','center','normal');
+  if(o.sub)T(fitText(o.sub,tw,10.5,'normal'),w/2+ox,lines.length>1?h/2+(lines.length*sz*1.15)/2+4:h/2+10,10.5,o.dis?'#6a6258':kind==='tag'?'#5a4428':'#d6c8a6','center','normal');
   ctx.restore();PAPER=wasP;}
 /* scrap-metal plates with cut corners for HUD panels and counters */
 function plate(x,y,w,h){blit(surface('plate2',w,h,seedOf(x,y,w,h),(W,H,r)=>{const P=shapePts('metal',W,H,r);

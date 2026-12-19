@@ -8,7 +8,7 @@ function onDown(p){
   if(state==='prep'){prepDown(p);return;}
   hitBtn(p);
 }
-function onUp(p){if(p.role==='aim'&&N&&N.aimP===p)N.aimP=null;}
+function onUp(p){if(p.role==='aim'&&N&&N.aimP===p)N.aimP=null;if(state==='prep')prepUp(p);}
 
 /* ---------- menu: the first shelter, the dead already at the boards ---------- */
 let MENU=null;
@@ -28,9 +28,9 @@ function renderMenu(tm,dt){
   const g=ctx.createLinearGradient(0,0,VW*.62,0);g.addColorStop(0,'rgba(4,5,7,.92)');g.addColorStop(.7,'rgba(4,5,7,.55)');g.addColorStop(1,'rgba(4,5,7,0)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
   drawGrain();
   TS('DEAD',PADL+6,62,58,'#e3d6b6');TS('HOURS',PADL+10,116,58,'#b8402c');sprayLine(PADL+12,144,PADL+250,141,3,'rgba(184,64,44,.85)');
-  paper(PADL+8,154,322,26);tape(PADL+16,156,30,-.5);T('Thirty days. One road. The last boats leave Harbor City.',PADL+18,167,10.5,INK.txt,'left','normal');
+  paper(PADL+8,154,322,26);tape(PADL+16,156,30,-.5);T('Thirty days. The last boats leave Harbor City.',PADL+18,167,10.5,INK.txt,'left','normal');
   let y=192;
-  if(hasSave&&G&&G.alive){btn(PADL+8,y,230,50,'Continue',()=>{G.ui=null;setState('day');},{sz:19,line:C.amber,sub:G.town.n+', day '+G.day});y+=56;}
+  if(hasSave&&G&&G.alive){btn(PADL+8,y,230,50,'Continue',()=>{G.ui=null;if(G.phase==='prep')toPrep();else setState('day');},{sz:19,line:C.amber,sub:G.town.n+', day '+G.day});y+=56;}
   btn(PADL+8,y,230,hasSave?40:50,'New run',()=>newGame(),{sz:hasSave?15:19,sub:hasSave?'erases your current run':'',line:hasSave?undefined:C.amber});y+=hasSave?50:58;
   btn(PADL+8,y,110,36,'How to play',()=>setState('help'),{sz:13,kind:'tag'});
   btn(PADL+128,y,110,36,M.mute?'Sound: off':'Sound: on',()=>{M.mute=!M.mute;persist();},{sz:13,kind:'tag'});
@@ -39,11 +39,11 @@ function renderMenu(tm,dt){
 function renderHelp(){
   btns=[];drawTable();const px=PADL+10,pw=VW-PADL-PADR-20;paper(px,10,pw,VH-66);tape(px+pw/2,12,60,.04);PAPER=true;
   TS('HOW TO STAY ALIVE',px+pw/2,34,20,INK.txt,'center');
-  const L=[['The goal','Reach Harbor City before day '+DAYS_LIMIT+' ends. The road between towns costs days, and the same number of supplies.'],
-    ['Days','You get 12 hours. Tick buildings on the town map, then search them. Bigger buildings take longer. You might find supplies for the road, weapons, survivors or traps. Weapons get better the further you travel. Repair the barricade an hour at a time.'],
-    ['Prepare','Every town you hole up in a different building. Hand weapons to your survivors, then lay bear traps, land mines and gas cylinders on the floor. Shoot a gas cylinder to set it off.'],
-    ['Nights','Touch and hold to aim and fire. Automatic weapons keep firing while held. Pistols, shotguns and rifles need a tap per shot. Aim for the head. Armored zombies shrug off body shots, and zombies carrying weapons can kill your survivors. If the barricade falls, the run is over.']];
-  let y=58;L.forEach(r=>{T(r[0],px+22,y,14,INK.red,'left','marker');y+=17;wrap(r[1],pw-44,11.5,'normal').forEach(l=>{T(l,px+22,y,11.5,INK.txt,'left','normal');y+=14.5;});y+=6;});
+  const L=[['The goal','Reach Harbor City before day '+DAYS_LIMIT+' ends. Follow the roads on the county map; longer roads take more days.'],
+    ['Food, materials, ammo','Everyone eats 1 food a day, on the road too. Materials repair the barricade. Guns other than the pistol, chainsaw and bow use ammo.'],
+    ['Days','You get 6 hours, plus 3 for every survivor with you. Tick buildings on the town map and set repair hours, then press Go to next night. When you have food for the road, a Travel arrow appears on the map.'],
+    ['Nights','Drag weapons onto your group in the armory, then slide across to lay traps. Touch and hold to aim. Automatic weapons fire while held; others need a tap per shot. Aim for the head. If the barricade falls, the run is over.']];
+  let y=56;L.forEach(r=>{T(r[0],px+22,y,13.5,INK.red,'left','marker');y+=16;wrap(r[1],pw-44,11,'normal').forEach(l=>{T(l,px+22,y,11,INK.txt,'left','normal');y+=13.5;});y+=5;});
   PAPER=false;btn(VW/2-70,VH-50,140,38,'Back',()=>setState('menu'),{sz:15,kind:'tag'});
 }
 function endCard(rows,y){const w=300,x=VW/2-w/2,h=24+rows.length*22;paper(x,y,w,h);tape(x+w/2,y+2,46,-.05);PAPER=true;
@@ -52,8 +52,8 @@ function renderOver(){
   btns=[];
   if(SCN){ctx.drawImage(SCN.nt,0,0,VW,VH);ctx.fillStyle='rgba(30,4,2,.78)';ctx.fillRect(0,0,VW,VH);}else drawTable();
   drawGrain();
-  TS(G.reason==='late'?'TOO LATE':'OVERRUN',VW/2,54,54,'#c0402c','center');sprayLine(VW/2-150,84,VW/2+150,82,3,'rgba(190,60,40,.8)');
-  T(G.reason==='late'?'The last boat left without you.':G.reason==='overrun'?'The barricade fell and the dead poured in.':'Run ended.',VW/2,104,13,'#e0d6c0','center','normal');
+  TS(G.reason==='late'?'TOO LATE':G.reason==='starved'?'STARVED':'OVERRUN',VW/2,54,54,'#c0402c','center');sprayLine(VW/2-150,84,VW/2+150,82,3,'rgba(190,60,40,.8)');
+  T(G.reason==='late'?'The last boat left without you.':G.reason==='starved'?'Three days without food. You could not go on.':G.reason==='overrun'?'The barricade fell and the dead poured in.':'Run ended.',VW/2,104,13,'#e0d6c0','center','normal');
   endCard([['Reached',G.town.n+', day '+G.day],['Zombies put to rest',String(G.kills)],['Survivors rescued',String(G.rescued)],['Nights survived',String(G.nightsWon)]],122);
   btn(VW/2-110,VH-96,220,46,'New run',()=>newGame(),{sz:18,line:C.amber});
   btn(VW/2-80,VH-46,160,36,'Menu',()=>setState('menu'),{sz:14,kind:'tag'});
@@ -84,10 +84,11 @@ let lastT=0,LASTSIG='';
 // static screens are only redrawn when something on them changes (saves battery; the canvas keeps the last frame)
 function staticSig(){
   if(!G||FADE>0)return null;const pr=PRESS&&performance.now()-PRESS.t<170?PRESS.x+','+PRESS.y:'';
-  const base=[state,VW,VH,FONTS_OK,pr,G.hours,G.supplies,G.crew.length,G.weapons.length,G.bar].join('|');
-  if(state==='day'){if(G.ui)return null;return base+'|'+(G.tick||[]).join()+'|'+G.town.bs.map(b=>b.searched?1:0).join('')+'|'+(G.flash&&G.flash.t>0?Math.ceil(G.flash.t*8):0)+'|'+(stateT<7)+'|'+G.log[G.log.length-1];}
-  if(state==='prep')return base+'|'+JSON.stringify(G.load)+'|'+G.placed.map(t=>t.k+t.x+t.y).join()+'|'+G.trapSel+'|'+JSON.stringify(G.traps);
-  if(state==='travel'||state==='help'||state==='over'||state==='win')return base;
+  const base=[state,VW,VH,FONTS_OK,pr,G.crew.length,G.weapons.length,G.bar,G.food,G.mats,G.ammo].join('|');
+  if(state==='day'){if(G.ui)return null;return base+'|'+[freeHours(),G.repairH,G.hunger,(G.tick||[]).join(),G.town.bs.map(b=>b.searched?1:0).join(''),G.flash&&G.flash.t>0?Math.ceil(G.flash.t*8):0,stateT<8,G.log[G.log.length-1],canTravel()].join('|');}
+  if(state==='world')return base+'|'+G.sel;
+  if(state==='prep'){if(PG.drag||PG.info>=0||!prepSettled()||(PG.msg&&PG.msg.t>0))return null;return base+'|'+PG.target+'|'+JSON.stringify(G.load)+'|'+G.placed.map(t=>t.k+(t.x|0)+','+(t.y|0)).join()+'|'+JSON.stringify(G.traps);}
+  if(state==='help'||state==='over'||state==='win')return base;
   return null;
 }
 function frame(ts){
@@ -104,8 +105,8 @@ function frame(ts){
   const tm=ts/1000;PAPER=false;
   if(state==='night'&&N)renderNight(tm);
   else if(state==='day'&&G)renderDay();
-  else if(state==='prep'&&G)renderPrep();
-  else if(state==='travel'&&G)renderTravel();
+  else if(state==='prep'&&G)renderPrep(tm,dt);
+  else if(state==='world'&&G)renderWorld();
   else if(state==='dawn'&&G)renderDawn();
   else if(state==='over'&&G)renderOver();
   else if(state==='win'&&G)renderWin();
@@ -115,9 +116,11 @@ function frame(ts){
   ctx.restore();
 }
 loadSave();loadFonts();
-window.__dh={get G(){return G;},get N(){return N;},get state(){return state;},set state(v){setState(v);},get M(){return M;},
-  newGame,openBuilding,startSearch,finishSearch,repairHour,toPrep,startNight,toTravel,doTravel,autoLoadout,validateLoad,placeTrap,endNight,
+window.__dh={get G(){return G;},get N(){return N;},get state(){return state;},set state(v){setState(v);},get M(){return M;},get PG(){return PG;},
+  newGame,toPrep,startNight,doTravel,openWorld,autoLoadout,validateLoad,placeTrap,trapLeft,trapOk,endNight,upkeep,pressGo,runDay,runDayNow,repairPlus,repairMinus,
+  assignWeapon,unassign,holderOf,canHold,freeHours,dayHours,tickedHours,travelCost,outRoutes,routeOk,canTravel,maxRepairH,repairRate,foodDays,eatersOn,nightTotal,ammoCost,
   update(dt){if(state==='day'&&G)updateDay(dt);if(state==='night'&&N)updateNight(dt);},
-  searchNow(i){searchOne(i);},tick(i){mapTapIndex(i);},searchTicked,setBot(b){BOT=b;},zHead(z){return zParts(z).h;},
-  tap(x,y){const p={x,y,role:null};onDown(p);onUp(p);},VW:()=>VW,VH:()=>VH,STAGES,WEAPONS,BT,bxAt,LANE_T,LANE_B};
+  searchNow(i){return searchOne(i);},tick(i){mapTapIndex(i);},setBot(b){BOT=b;},zHead(z){return zParts(z).h;},
+  down(x,y){const p={x,y,role:null};onDown(p);return p;},up(p){onUp(p);},
+  tap(x,y){const p={x,y,role:null};onDown(p);onUp(p);},VW:()=>VW,VH:()=>VH,WEAPONS,BT,PERKS,bxAt,LANE_T,LANE_B,armGeom,socketRects,rackTiles,trayRects};
 requestAnimationFrame(frame);
