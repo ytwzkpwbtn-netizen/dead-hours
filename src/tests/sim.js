@@ -1,42 +1,67 @@
-// Headless balance sim. Usage: node tests/sim.js [maxDays] [bot] [runs]
+// Full-run balance bot. Usage: node tests/sim.js [runs] [skill 0..1]
 const {dh,step}=require('./harness');
-const maxDays=+process.argv[2]||10,mode=process.argv[3]||'bot',runs=+process.argv[4]||1,verbose=runs===1;
-let errs=0;
-function safe(fn){try{fn();}catch(e){errs++;console.log('ERR',e.stack.split('\n').slice(0,4).join('\n'));}}
+const runs=+process.argv[2]||5,skill=process.argv[3]!==undefined?+process.argv[3]:.6;
 step(3);
-for(const s of['menu','help']){dh.state=s;safe(()=>step(3));}
-function bestSlots(G){const rank=['rifle','smg','shotgun','pistol'];const ak={rifle:'r',smg:'p',shotgun:'s',pistol:'p'};const have=rank.filter(w=>G.owned.includes(w)&&(G.ammo[ak[w]]>=8||w==='pistol'));G.slots[0]=have[0];G.slots[1]=have[1]||null;if(!G.slots[1]&&G.slots[0]!=='pistol')G.slots[1]='pistol';}
-function runOnce(){
-  dh.state='menu';dh.newGame();step(2);const log=[];let guard=0;
-  while(dh.state!=='over'&&dh.G.day<=maxDays&&guard++<200000){
-    const G=dh.G;
-    if(dh.state==='day'){
-      safe(()=>step(2));
-      if(mode==='bot'){
-        const order=[6,7,5,0,1,4,2,3];let acts=0;
-        while(G.hour<18&&dh.state==='day'&&acts++<30){
-          if(G.wood>=8+4*G.barLvl&&G.barLvl<5&&G.wood>14){dh.doFortify();continue;}
-          let want=null;if(G.food<G.surv.length*2)want=[1,0,3,4][Math.floor(Math.random()*4)];
-          else if(G.ammo.p+G.ammo.s+G.ammo.r<60+G.day*15){const c=[6,7,3].filter(i=>G.stock[i]>.3);if(c.length)want=c[Math.floor(Math.random()*c.length)];}
-          if(want===null){if(G.wood<14+G.barLvl*4&&G.barLvl<5)want=2;else{const best=order.filter(i=>G.stock[i]>.3);want=best.length?best[Math.floor(Math.random()*Math.min(4,best.length))]:3;}}
-          dh.startSearch(want);for(let k=0;k<60&&G.busy;k++)step(1);
-        }
-        for(const s of G.surv)if(s.hp<50&&G.med>0){G.med--;s.hp=Math.min(100,s.hp+50);}
-        if(dh.state==='day')bestSlots(G);
+const ST=dh.STAGES;
+function nextCost(G){const o=ST[G.town.stage+1];return o?Math.min(...o.map(x=>x.trav)):0;}
+function dayPlan(G){
+  // search by value until hours run out; repair when the barricade is weak
+  const T=G.town;
+  const BTd=dh.BT;
+  const val=b=>{const L=BTd[b.type].loot,sw=G.supplies<nextCost(G)+2?3.2:.8,ww=G.weapons.length<4+T.stage?1:.5,cw=G.crew.length<4?1:.2;return (L.sup*1.5*sw+L.surv*6*cw+L.wp*8*ww+L.trap*2)/b.hours;}; // building-type priors only, like a player reading the symbols
+  let guard=0;
+  while(G.hours>0&&guard++<30){
+    const need=nextCost(G)+1;
+    if(G.bar<T.barMax*.55&&G.hours>=2){dh.repairHour();continue;}
+    let cand=T.bs.filter(b=>!b.searched&&b.hours<=G.hours).sort((a,b)=>val(b)-val(a));
+    if(!cand.length){ if(G.bar<T.barMax){dh.repairHour();continue;} break;}
+    const b=cand[0];dh.searchNow(T.bs.indexOf(b));
+  }
+}
+function placeTraps(G){
+  G.placed=[];const bx=dh.NB_X();
+  const kinds=['mine','bear','gas'];let xs=[bx-90,bx-130,bx-170,bx-210,bx-250,bx-290];
+  for(const k of kinds){let left=G.traps[k];while(left>0&&xs.length){dh.placeTrap(k,xs.shift(),dh.LANE_T+30+Math.random()*30);left--;}}
+}
+function playNight(G){
+  let t=0,acc=0;
+  while(dh.state==='night'&&t++<400000){
+    const n=dh.N;
+    if(n&&n.zs.length&&n.banner<=0){
+      if(!n._z||n._z.dead||t%12===0)n._z=n.zs.reduce((b,q)=>q.x>b.x?q:b,n.zs[0]);   // retarget ~2.5x/s like a person
+      const z=n._z;
+      const sd=(1-skill)*28;const ax=z.x+(Math.random()-.5)*sd*2+8,ay=z.y-52*z.s+(Math.random()-.5)*sd*2;
+      dh.setBot({ax,ay,fire:true,tap:(t%8===0)});   // ~3.7 taps/s at 30fps; auto weapons just hold
+    }else dh.setBot({ax:300,ay:300,fire:false});
+    dh.update(1/30);
+    // swap away if main is empty and not reloading
+    const P=n&&n.P;if(P&&P.slots[1]&&P.mags[P.slots[n.slot]]===0&&P.mags[P.slots[1-n.slot]]>0){/* bot swap */}
+  }
+  dh.setBot(null);
+}
+function runOnce(verbose){
+  dh.state='menu';dh.newGame();const G=dh.G;let loops=0;const trace=[];
+  while((dh.state==='day'||dh.state==='prep'||dh.state==='dawn'||dh.state==='night'||dh.state==='travel')&&loops++<400){
+    const s=dh.state;
+    if(s==='day'){
+      dayPlan(G);
+      const T=G.town,cost=nextCost(G),opts=ST[T.stage+1];
+      const left=T.bs.filter(b=>!b.searched).length;
+      const done=left===0||T.nights>=3||(G.supplies>=cost+2&&T.nights>=2);
+      if(opts&&done&&G.supplies>=cost&&G.hours>=0){
+        // pick affordable route; prefer the short one, safer
+        const aff=opts.filter(o=>o.trav<=G.supplies&&G.day+o.trav<=30);
+        if(aff.length){const o=aff.sort((a,b)=>a.trav-b.trav)[0];trace.push(T.n+'>'+o.n+' d'+G.day);dh.doTravel(o);continue;}
       }
-      if(dh.state==='day')dh.startNight();
-    }else if(dh.state==='night'){
-      let t=0,minBar=1e9,maxZ=0,a0=0;
-      while(dh.state==='night'&&t++<60*400){const n=dh.N;if(!n)break;minBar=Math.min(minBar,n.bar/n.barMax);maxZ=Math.max(maxZ,n.zs.length);let ax=200,ay=100;
-        if(n.zs.length){const z=n.zs.reduce((b,q)=>q.y>b.y?q:b,n.zs[0]);ax=z.x;ay=z.y;}
-        dh.setBot({ax,ay,fire:n.zs.length>0,fix:n.bar<n.barMax*.6});safe(()=>step(1));}
-      dh.setBot(null);if(verbose)log.push('  night '+dh.G.day+' minBar '+minBar.toFixed(2)+' maxZ '+maxZ+' secs '+(t/60).toFixed(0)+' state '+dh.state);
-    }else if(dh.state==='dawn'){safe(()=>step(3));const G2=dh.G;log.push('day '+(G2.day-1)+' food '+G2.food+' ammo '+JSON.stringify(G2.ammo)+' surv '+G2.surv.map(s=>Math.round(s.hp)).join('/')+' bar'+G2.barLvl+' '+G2.owned.join());dh.state='day';}
+      dh.toPrep();
+    }else if(s==='prep'){dh.autoLoadout();placeTraps(G);dh.startNight();}
+    else if(s==='night'){playNight(G);}
+    else if(s==='dawn'){trace.push('  night@'+G.town.n+' n'+G.town.nights+' bar '+G.bar+'/'+G.town.barMax+' crew '+G.crew.length+' sup '+G.supplies+' wp '+G.weapons.length+' d'+G.day);dh.state='day';}
     else break;
   }
-  if(verbose)console.log(log.join('\n'));
-  return dh.state==='win'?99:dh.G.day;
+  const out=dh.state==='win'?'WIN':('LOSE:'+(dh.G.reason||'?'));
+  if(verbose)console.log(trace.join('\n'));
+  return {out,day:G.day,town:G.town.n,stage:G.town.stage,crew:G.crew.length,wp:G.weapons.length,sup:G.supplies};
 }
-const res=[];for(let r=0;r<runs;r++)res.push(runOnce());
-res.sort((a,b)=>a-b);
-console.log('days reached per run:',res.join(','),'median',res[Math.floor(res.length/2)],'errs',errs);
+const res=[];for(let r=0;r<runs;r++){const x=runOnce(runs===1);res.push(x);console.log(JSON.stringify(x));}
+console.log('wins',res.filter(r=>r.out==='WIN').length+'/'+res.length,'skill',skill);

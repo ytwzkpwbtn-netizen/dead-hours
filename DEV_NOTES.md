@@ -1,24 +1,39 @@
 # Dead Hours: dev notes
 
-Mobile-first zombie survival, a modern remake in the spirit of the Flash game *The Last Stand 2* (original art, names and
-code only; nothing copied). Single-file HTML5 canvas PWA. **Completely separate from Nightfall**: own repo, own save key
-(`deadhours_v1`), own service-worker cache (`deadhours-vN`). Do not share code or assets between the two.
+A mobile-first remake in the spirit of the Flash game *The Last Stand 2*. Original code, art, names and town names only:
+nothing is copied. Single-file HTML5 canvas PWA, landscape only. **Completely separate from Nightfall** (own repo, save key
+`deadhours_v2`, service-worker cache `deadhours-vN`). Do not share code or assets between the two.
 
-## Design
-- 10 days, then rescue. Not endless. Day 10's night is the finale (x1.15 horde); surviving it shows the win screen.
-- DAY: 12 hours (06:00-18:00). Each search = 1 hour at one of 8 locations (risk vs loot, stock depletes, +14%/day regrowth).
-  Ambushes cost ammo and HP. Fortify (wood, 1h), Rest (1h), medkits by tapping a survivor, weapon loadout (2 slots).
-- NIGHT: player is stationary behind the barricade. Touch and hold to aim + fire, SWAP between the 2 weapons, RELOAD,
-  hold FIX to spend wood on repairs. Allies hold fixed posts and fire pistols when zombies reach the barricade.
-- Dawn: everyone eats 1 food (hungry = -30 HP), barricade fully repaired, next day.
+## Design (researched from the original, adapted)
+- A 30-day journey across 5 towns (start, 3 choices of 2 routes, final city). Reaching the final city triggers a last stand at
+  the docks; surviving that night wins. Running out of days, or the barricade falling at any point, ends the run (permadeath).
+- Each town has a top-down map of buildings, each with a fixed search time (2-6h). You have 12 hours a day. Buildings can only be
+  searched once. Loot is pre-rolled when the town is generated: supplies (days of travel), weapons, survivors, traps.
+  Weapon tiers scale with the town (tier 1 revolver/chainsaw up to tier 5 AK/minigun/RPG). Symbols hint at contents ($ supplies, gun
+  weapons/traps, gas station traps). Per-town guarantees keep every town leavable.
+- Travel costs days AND the same number of supplies. Each hop offers two routes (quiet and long vs crowded and short).
+- Repair is done in 1 hour blocks (+7 +3 per survivor). Barricade HP persists between nights and is capped per town.
+- Prepare screen: assign weapons (you: 2 slots, each survivor: 1), then lay traps on the road (bear trap, land mine, gas cylinder
+  that detonates when shot). Unused traps stay on the road; triggered ones are consumed.
+- Night (landscape side view): you are stationary behind the barricade. Touch and hold to aim and fire. Automatic weapons keep
+  firing while held; semi-auto, pump, bolt and break-action weapons need a tap per shot. Headshots do x2.2 (armored zombies take
+  little body damage). Ammo is unlimited, only magazines and reload times matter. Companions each use one weapon and fire slowly.
+  Zombies: normal, runner, dog, fat, armored; some carry sledges or machetes and can kill companions over the barricade.
+
+## Layout
+`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, day, night, main (into `src/game.js`, generated and
+git-ignored, and `index.html`). Logical canvas is 400 high by 640 to 900 wide, letterboxed. `window.__dh` is the test hook.
 
 ## Workflow
-1. Edit `src/game.js`.  2. `python3 src/build.py` (inlines into `index.html`, bumps `sw.js` cache from VERSION).
-3. `node src/tests/sim.js 30 bot 14` (balance bot, prints days reached; `errs 0` required).
-   `node src/tests/final.js` (is night 10 winnable with good/ok/poor kit; good should mostly win).
-4. `python3 src/tests/shot.py 390 844` then look at `shots/` (needs playwright + google-chrome).
-5. Bump VERSION, commit, push. Only headless testing has been done; never claim phone testing.
+1. Edit `src/js/*.js`.  2. `python3 src/build.py`.  3. `node src/tests/sim.js 12 0.4` (bot plays whole runs; args: runs, skill 0..1;
+   prints wins and where it lost).  4. `python3 src/tests/shot.py` (needs playwright + google-chrome) then look at `shots/`.
+5. Bump VERSION in core.js, commit, push. Only headless testing has been done; never claim phone testing.
+
+## Balance status
+Bot (peeks only at building types, retargets ~2.5/s, taps ~3.7/s) at skill 0.4 wins about 2 in 3 and usually finishes around day
+18. Real players are slower, so the 30 day clock matters more for them. Needs human playtesting. Knobs: wave size formula in
+`startNight` (night.js), loot probabilities in `BT` (data.js), crew fire rate (night.js, `rate*.32`).
 
 ## Art status
-All art is currently placeholder vector shapes drawn in code. Target is the original's cartoony-but-realistic look, which
-needs real sprites (see ROADMAP). Debug hook: `window.__dh`.
+All art is procedural vector drawing (heavy ink outlines, flat shading) in `art.js`. It reads as cartoony but is far from the
+polish of the original. Next step is real hand-made or generated sprites.

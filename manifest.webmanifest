@@ -1,1 +1,1 @@
-{"name":"Dead Hours","short_name":"Dead Hours","start_url":"./","display":"standalone","orientation":"portrait","background_color":"#0d1013","theme_color":"#0d1013","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Dead Hours","short_name":"Dead Hours","start_url":"./","display":"standalone","orientation":"landscape","background_color":"#0d1013","theme_color":"#0d1013","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}

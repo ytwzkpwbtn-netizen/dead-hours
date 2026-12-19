@@ -1,10 +1,11 @@
 import os,re
 SRC=os.path.dirname(os.path.abspath(__file__))
-rd=lambda f:open(os.path.join(SRC,f)).read()
-game=rd('game.js')
-t=rd('template.html').replace('{{GAME}}',game)
+MODS=['core','data','art','day','night','main']
+game='\n'.join(open(os.path.join(SRC,'js',m+'.js')).read() for m in MODS)
+open(os.path.join(SRC,'game.js'),'w').write(game)   # concatenated copy (generated; used by tools/tests)
+t=open(os.path.join(SRC,'template.html')).read().replace('{{GAME}}',game)
 ver=re.search(r"const VERSION='([^']+)'",game).group(1)
 sw=os.path.join(SRC,'..','sw.js');s=open(sw).read()
 s=re.sub(r"const CACHE='[^']*'","const CACHE='deadhours-v"+ver+"'",s,count=1);open(sw,'w').write(s)
-out=os.path.join(SRC,'..','index.html');open(out,'w').write(t)
+open(os.path.join(SRC,'..','index.html'),'w').write(t)
 print('version',ver,'built',len(t),'bytes')
