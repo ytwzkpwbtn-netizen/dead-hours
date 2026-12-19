@@ -25,7 +25,7 @@ nothing is copied. Single-file HTML5 canvas PWA, landscape only. **Completely se
   Zombies: normal, runner, dog, fat, armored; some carry sledges or machetes and can kill companions over the barricade.
 
 ## Layout
-`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, scene, townmap, day, night, main (into `src/game.js`, generated and
+`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, ui, scene, townmap, day, night, main (into `src/game.js`, generated and
 git-ignored, and `index.html`). Logical canvas is 400 high by 640 to 900 wide, letterboxed. `window.__dh` is the test hook.
 
 ## Workflow
@@ -44,3 +44,12 @@ lamp). Realistic proportions (~7.5 heads tall), two-bone IK for knees and elbows
 (`scene.js`): background, a decal copy that corpses, blood and casings are stamped onto, and a half-res lighting layer (lamp by the
 crew, moonlight through boarded windows, dark entrance on the left). Film grain on top. Render resolution is capped at 2x for speed.
 Geometry lives in data.js (`FT`, `VPY`, `LANE_T/B`, `SY(y)` scale by depth, `bxAt(y)` barricade line).
+
+## UI direction (rustic, do not drift back to clean/rounded)
+Everything looks scavenged: buttons are nailed boards (`board()`, primary = worn red paint, `kind:'metal'` = riveted plate),
+HUD panels are scrap-metal plates (`plate()`), pop-ups are taped paper notes (`modalCard()` turns on PAPER mode, which re-inks light
+text colours dark), the town map is a stained, folded paper map with masking-tape labels and red-marker ticks, daylight is chalk tally
+marks, headings are distressed stencil (`TS()` caches each string with speckle wear). No rounded rectangles: `rr()` is a plain rect.
+Fonts are embedded as base64 by build.py from `src/fonts/`: Black Ops One (stencil, OFL), Special Elite (typewriter, Apache 2.0),
+Permanent Marker (marker, Apache 2.0). Licences sit beside the font files. Surfaces are cached (`surface()`), and static screens are only
+redrawn when their state signature changes (`staticSig()` in main.js).

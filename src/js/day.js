@@ -39,37 +39,35 @@ function doTravel(opt){
 function placeTrap(k,x,y){const used=G.placed.filter(t=>t.k===k).length;if(G.traps[k]-used<=0)return;G.placed.push({k,x,y});sfx('tap');}
 function trapLeft(k){return G.traps[k]-G.placed.filter(t=>t.k===k).length;}
 
-function chip(x,y,w,h,label,val,col){rr(x,y,w,h,7);ctx.fillStyle=C.panel2;ctx.fill();T(label,x+9,y+h/2,10.5,C.dim,'left','normal');T(String(val),x+w-9,y+h/2+1,18,col||C.txt,'right');}
 function renderDay(){
-  btns=[];const t=G.town;
-  ctx.fillStyle='#101315';ctx.fillRect(0,0,VW,VH);
-  const tb=ctx.createLinearGradient(0,0,0,46);tb.addColorStop(0,'#1d2226');tb.addColorStop(1,'#14181b');ctx.fillStyle=tb;ctx.fillRect(0,0,VW,46);ctx.fillStyle='#000';ctx.fillRect(0,46,VW,1.5);
-  TS('DAY '+G.day,PADL,22,22,C.amber);T('of '+DAYS_LIMIT,PADL+72,24,12,C.dim,'left','normal');
-  T(t.n,VW/2,16,18,C.txt,'center');{let s=G.log[G.log.length-1]||'';const mxw=VW-2*Math.max(PADL+120,PADR+180);ctx.font='normal 11px '+FONT;if(ctx.measureText(s).width>mxw){while(s.length>4&&ctx.measureText(s+'...').width>mxw)s=s.slice(0,-1);s+='...';}T(s,VW/2,35,11,C.dim,'center','normal');}
-  T(G.hours+'h of daylight',VW-PADR,15,13,G.hours<=3?C.red:C.txt,'right');
-  for(let i=0;i<12;i++){ctx.fillStyle=i<G.hours?'#b98f48':'#262d31';rr(VW-PADR-166+i*14,27,10,9,2);ctx.fill();}
-  const panelW=196,px=VW-PADR-panelW,mx=PADL,mw=px-12-PADL;
+  btns=[];const t=G.town;drawTable();
+  board(-8,-4,VW+16,50,'dark');
+  paper(PADL,5,122,36);tape(PADL+61,5,34,.08);
+  TS('DAY '+G.day,PADL+8,25,22,INK.txt,'left',F_MARK);T('/'+DAYS_LIMIT,PADL+114,27,13,INK.dim,'right','marker');
+  TS(t.n.toUpperCase(),VW/2,16,17,CREAM,'center');
+  T(fitText(G.log[G.log.length-1]||'',VW-2*(PADL+190),11,'normal'),VW/2,35,11,'#b8aa8c','center','normal');
+  const tw=tallies(0,-100,0,DAY_HOURS);tallies(VW-PADR-tw-2,22,G.hours,DAY_HOURS);T(G.hours+'h of daylight',VW-PADR-tw-8,22,11,'#c8bc9e','right','normal');
+  const panelW=196,px=VW-PADR-panelW,mx=PADL,mw=px-14-PADL;
   drawTownMap(mx,54,mw,VH-60);
-  rr(px,54,panelW,VH-60,10);ctx.fillStyle=C.panel;ctx.fill();ctx.strokeStyle='#242b30';ctx.lineWidth=1.5;ctx.stroke();
+  board(px,52,panelW,VH-56,'dark');
   const cw=(panelW-24)/2;
-  chip(px+8,62,cw,30,'SUPPLIES',G.supplies,G.supplies<=0?C.red:C.green);chip(px+16+cw,62,cw,30,'CREW',G.crew.length+'/'+MAX_CREW);
-  chip(px+8,98,cw,30,'GUNS',G.weapons.length);chip(px+16+cw,98,cw,30,'TRAPS',G.traps.bear+G.traps.mine+G.traps.gas);
-  T('BARRICADE',px+10,144,10.5,C.dim,'left','normal');T(Math.ceil(G.bar)+' / '+t.barMax,px+panelW-10,144,12,G.bar<t.barMax*.4?C.red:C.txt,'right');
-  bar(px+10,153,panelW-20,8,G.bar/t.barMax,G.bar/t.barMax>.4?'#a8884e':C.red);
-  T('Shelter: '+INT[t.inside].where,px+10,168,10.5,C.dim,'left','normal');
+  chip(px+8,60,cw,30,'SUPPLIES',G.supplies,G.supplies<=0?'#d06a50':'#a8c27a');chip(px+16+cw,60,cw,30,'CREW',G.crew.length+'/'+MAX_CREW);
+  chip(px+8,96,cw,30,'GUNS',G.weapons.length);chip(px+16+cw,96,cw,30,'TRAPS',G.traps.bear+G.traps.mine+G.traps.gas);
+  T('BARRICADE',px+10,140,10,'#b8aa8c','left','normal');T(Math.ceil(G.bar)+' / '+t.barMax,px+panelW-10,140,11,G.bar<t.barMax*.4?'#d06a50':CREAM,'right','normal');
+  bar(px+10,148,panelW-20,9,G.bar/t.barMax,G.bar/t.barMax>.4?'#9c7a40':C.red);
+  T(fitText('Shelter: '+INT[t.inside].where,panelW-20,10,'normal'),px+10,167,10,'#a89a7e','left','normal');
   const tk=(G.tick||[]).filter(i=>!t.bs[i].searched);G.tick=tk;const th=tickedHours(),rep=7+3*G.crew.length;
-  btn(px+10,180,panelW-20-(tk.length?42:0),40,tk.length?'Search '+tk.length+' ticked':'Search',searchTicked,{dis:!!G.ui||!tk.length||th>G.hours,c1:tk.length?'#4a3220':undefined,c2:tk.length?'#332216':undefined,line:tk.length?C.amber:undefined,tc:tk.length?C.amber:undefined,sz:15,sub:tk.length?th+'h of '+G.hours+'h':'tick buildings on the map'});
-  if(tk.length)btn(px+panelW-46,180,36,40,'×',()=>{G.tick=[];sfx('tap');},{sz:18});
-  btn(px+10,226,panelW-20,34,'Repair (1h)',repairHour,{dis:!!G.ui||G.hours<1||G.bar>=t.barMax,sub:G.bar>=t.barMax?'':'+'+rep+' HP',sz:14});
-  btn(px+10,266,panelW-20,40,G.hours<=0?'Night falls':'Prepare for night',toPrep,{c1:'#3e2e1e',c2:'#2c2116',line:C.amber,tc:C.amber,sz:15,sub:G.hours>0?'skips '+G.hours+'h':'',dis:!!G.ui});
+  btn(px+10,178,panelW-20-(tk.length?42:0),42,tk.length?'Search ('+tk.length+')':'Search',searchTicked,{dis:!!G.ui||!tk.length||th>G.hours,line:tk.length?C.amber:undefined,sz:15,sub:tk.length?th+'h of '+G.hours+'h':'tick buildings on the map'});
+  if(tk.length)btn(px+panelW-46,178,36,42,'X',()=>{G.tick=[];sfx('tap');},{sz:16});
+  btn(px+10,224,panelW-20,36,'Repair (1h)',repairHour,{dis:!!G.ui||G.hours<1||G.bar>=t.barMax,sub:G.bar>=t.barMax?'':'+'+rep+' HP',sz:14});
+  btn(px+10,264,panelW-20,42,G.hours<=0?'Night falls':'Prepare for night',toPrep,{line:C.amber,sz:15,sub:G.hours>0?'skips '+G.hours+'h':'',dis:!!G.ui});
   const nx=STAGES[t.stage+1];
-  if(nx)btn(px+10,312,panelW-20,34,'Travel on...',toTravel,{sz:14,dis:!!G.ui,sub:nx.length>1?'choose a route':nx[0].trav+' days'});
-  btn(px+10,VH-44,panelW-20,32,'Menu',()=>{persist();setState('menu');},{sz:13,dis:!!G.ui});
-  if(!G.ui&&!(G.tick||[]).length&&G.hours>0&&t.bs.some(b=>!b.searched)&&stateT<6){rr(mx+mw/2-150,VH-34,300,22,6);ctx.fillStyle='rgba(8,10,12,.75)';ctx.fill();T('Tap buildings to tick them for searching',mx+mw/2,VH-23,11,C.dim,'center','normal');}
-  if(G.flash&&G.flash.t>0){rr(mx+mw/2-190,VH-50,380,30,8);ctx.fillStyle='rgba(100,30,22,.95)';ctx.fill();T(G.flash.s,mx+mw/2,VH-35,13,C.txt,'center');}
+  if(nx)btn(px+10,310,panelW-20,36,'Travel on...',toTravel,{sz:14,dis:!!G.ui,sub:nx.length>1?'choose a route':nx[0].trav+' days'});
+  btn(px+10,VH-42,panelW-20,32,'Menu',()=>{persist();setState('menu');},{sz:13,dis:!!G.ui});
+  if(!G.ui&&!tk.length&&G.hours>0&&t.bs.some(b=>!b.searched)&&stateT<7){paper(mx+mw/2-160,VH-40,320,26);T('Tap buildings to tick them for searching',mx+mw/2,VH-26,11.5,INK.txt,'center','normal');}
+  if(G.flash&&G.flash.t>0){paper(mx+mw/2-200,VH-46,400,32,'#e2c9b0');T(fitText(G.flash.s,384,12,'normal'),mx+mw/2,VH-29,12,INK.red,'center','normal');}
   if(G.ui)renderModal();
 }
-function modalCard(w,h,dim,yOff){btns.push({x:0,y:0,w:VW,h:VH,fn:()=>{}});ctx.fillStyle='rgba(0,0,0,'+(dim===undefined?.65:dim)+')';ctx.fillRect(0,0,VW,VH);const x=(VW-w)/2,y=(VH-h)/2+(yOff||0);rr(x,y,w,h,12);const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#232a2f');g.addColorStop(1,'#171c20');ctx.fillStyle=g;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#3c474e';ctx.stroke();return{x,y};}
 function renderModal(){
   const u=G.ui;
   if(u.k==='search'){const m=modalCard(380,146),b=G.town.bs[u.q[u.qi]],d=BT[b.type];
@@ -80,7 +78,7 @@ function renderModal(){
   const cols=rows.length>11?2:1,per=Math.ceil(rows.length/cols),cw=cols>1?250:330,w=cw*cols+40,h=Math.min(VH-20,68+per*20+62),m=modalCard(w,h);
   TS(u.res.length>1?'SEARCH RESULTS':BT[G.town.bs[u.res[0].i].type].n,m.x+w/2,m.y+26,19,C.amber,'center');
   rows.forEach((r,k)=>{const cx=m.x+20+Math.floor(k/per)*cw,cy=m.y+56+(k%per)*20;
-    if(r.h)T(r.h.toUpperCase(),cx,cy,10.5,C.dim);else{ctx.fillStyle=r.c;ctx.fillRect(cx+4,cy-3.5,7,7);T(r.s,cx+18,cy,13.5,C.txt,'left','normal');}});
+    if(r.h)T(r.h,cx,cy,13,INK.red,'left','marker');else{if(r.s!=='Nothing useful.')markerTick(cx+8,cy,8,INK.txt);T(r.s,cx+20,cy,12.5,r.s==='Nothing useful.'?INK.dim:INK.txt,'left','normal');}});
   const by=m.y+h-52;
   if(G.hours<=0)btn(m.x+w/2-100,by,200,40,'Night falls...',()=>{G.ui=null;toPrep();},{sz:16,c1:'#3e2e1e',c2:'#2c2116',line:C.amber,tc:C.amber});
   else btn(m.x+w/2-100,by,200,40,'OK',()=>{G.ui=null;},{sz:16});
@@ -92,47 +90,47 @@ function updateDay(dt){
 
 /* ---------- travel ---------- */
 function renderTravel(){
-  btns=[];const opts=G.route;
-  const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#1a1f21');g.addColorStop(1,'#0d1012');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
-  TS('CHOOSE YOUR ROUTE',VW/2,32,24,C.amber,'center');
-  T('Supplies: '+G.supplies+'     Day '+G.day+' of '+DAYS_LIMIT,VW/2,58,14,C.txt,'center');
+  btns=[];const opts=G.route;drawTable();
+  TS('CHOOSE YOUR ROUTE',VW/2,30,24,CREAM,'center');sprayLine(VW/2-120,48,VW/2+120,47,2,'rgba(184,64,44,.75)');
+  T('Supplies: '+G.supplies+'     Day '+G.day+' of '+DAYS_LIMIT,VW/2,64,12,'#c8bc9e','center','normal');
   const cw=Math.min(300,(VW-PADL-PADR-24)/opts.length),tot=cw*opts.length+24*(opts.length-1),x0=(VW-tot)/2;
-  opts.forEach((o,i)=>{const x=x0+i*(cw+24),y=76,h=272;rr(x,y,cw,h,12);ctx.fillStyle=C.panel;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#323c42';ctx.stroke();
-    TS(o.n,x+cw/2,y+28,22,C.txt,'center');
-    wrap(o.d,cw-32,12.5).forEach((l,k)=>T(l,x+cw/2,y+56+k*16,12.5,C.dim,'center','normal'));
-    const rows=[['Road',o.trav+' days  ('+o.trav+' supplies)',G.supplies<o.trav?C.red:C.txt],['Crowds',o.pop<1?'Thin':o.pop>1.15?'Heavy':'Normal',C.txt],['Shelter',INT[o.inside].where.replace(/^(a|an|the) /,''),C.txt],['Barricade',o.bar+' HP',C.txt],['Loot tier',String(o.tier),C.txt]];
-    rows.forEach((r,k)=>{T(r[0],x+18,y+100+k*21,12.5,C.dim,'left','normal');T(r[1],x+cw-18,y+100+k*21,13,r[2],'right');});
-    const need=Math.max(0,o.trav-G.supplies),late=G.day+o.trav>DAYS_LIMIT;
-    btn(x+18,y+h-56,cw-36,42,need?'Need '+need+' more supplies':(late?'Too late':'Go'),()=>doTravel(o),{dis:need>0||late,sz:15,c1:'#3e2e1e',c2:'#2c2116',line:C.amber,tc:C.amber,sub:late&&!need?'arrive after day '+DAYS_LIMIT:''});});
-  btn(PADL,VH-46,110,36,'Back',()=>setState('day'),{sz:14});
+  opts.forEach((o,i)=>{const x=x0+i*(cw+24),y=80,h=266;paper(x,y,cw,h);tape(x+cw/2,y+2,50,(i?.06:-.06));PAPER=true;
+    TS(o.n.toUpperCase(),x+cw/2,y+28,19,INK.txt,'center');
+    wrap(o.d,cw-32,11,'normal').forEach((l,k)=>T(l,x+cw/2,y+52+k*14,11,INK.dim,'center','normal'));
+    const rows=[['Road',o.trav+' days ('+o.trav+' supplies)',G.supplies<o.trav?INK.red:INK.txt],['Crowds',o.pop<1?'thin':o.pop>1.15?'heavy':'normal',INK.txt],['Shelter',INK&&INT[o.inside].where.replace(/^(a|an|the) /,''),INK.txt],['Barricade',o.bar+' HP',INK.txt],['Loot',(['','poor','fair','good','great','best'][o.tier]),INK.txt]];
+    rows.forEach((r,k)=>{T(r[0],x+18,y+96+k*21,11,INK.dim,'left','normal');T(fitText(r[1],cw-110,12.5,'marker'),x+cw-18,y+96+k*21,12.5,r[2],'right','marker');});
+    PAPER=false;const need=Math.max(0,o.trav-G.supplies),late=G.day+o.trav>DAYS_LIMIT;
+    btn(x+18,y+h-56,cw-36,42,need?'Need '+need+' supplies':(late?'Too late':'Take this road'),()=>doTravel(o),{dis:need>0||late,sz:15,line:C.amber,sub:late&&!need?'arrive after day '+DAYS_LIMIT:''});});
+  btn(PADL,VH-46,110,38,'Back',()=>setState('day'),{sz:14});
 }
 
 /* ---------- prepare for night: the shelter itself, traps laid on its floor ---------- */
 function prepGeom(){const lw=270,fx=PADL+lw+12,fw=VW-PADR-fx,f=fw/VW;return{lw,fx,fw,f,fy:44,fh:VH*f};}
 function renderPrep(){
-  btns=[];validateLoad();ctx.fillStyle='#0f1214';ctx.fillRect(0,0,VW,VH);
-  TS('NIGHT '+(G.town.nights+1)+'  ·  PREPARE',PADL,22,20,C.amber);T('Holed up in '+INT[G.town.inside].where+', '+G.town.n,VW-PADR,22,12,C.dim,'right','normal');
+  btns=[];validateLoad();drawTable();
+  TS('NIGHT '+(G.town.nights+1)+'  -  PREPARE',PADL,22,20,'#d8a04a');T('Holed up in '+INT[G.town.inside].where+', '+G.town.n,VW-PADR,22,11,'#c8bc9e','right','normal');
   const P=prepGeom();let y=44;
-  rr(PADL,y,P.lw,VH-y-54,10);ctx.fillStyle=C.panel;ctx.fill();
-  T('WEAPONS  (tap to change)',PADL+10,y+13,10.5,C.dim,'left','normal');y+=24;
+  board(PADL,y,P.lw,VH-y-52,'wood');paper(PADL+8,y+10,P.lw-16,VH-y-74);ctx.fillStyle='#55585a';ctx.fillRect(PADL+P.lw/2-28,y+2,56,14);rivet(PADL+P.lw/2-22,y+9);rivet(PADL+P.lw/2+22,y+9);
+  PAPER=true;T('Weapons - tap to change',PADL+18,y+28,12.5,INK.red,'left','marker');y+=40;
   const rows=[['You · main','you',0],['You · backup','you',1]];G.crew.forEach((c,i)=>rows.push([c.n,'crew',i]));
-  const rh=Math.min(36,(VH-y-96)/rows.length);
+  const rh=Math.min(34,(VH-y-104)/rows.length);
   rows.forEach(r=>{const w=r[1]==='you'?G.load.you[r[2]]:G.load.crew[r[2]];
-    T(r[0],PADL+12,y+rh/2-1,12.5,r[1]==='you'?C.amber:C.txt,'left','bold');
-    btn(PADL+104,y,P.lw-114,rh-4,w?WEAPONS[w].n:'(none)',()=>cycleSlot(r[1],r[2]),{sz:13,tc:w?C.txt:C.dim});y+=rh;});
-  btn(PADL+10,VH-54-36,P.lw-20,28,'Auto assign',()=>{autoLoadout();sfx('tap');},{sz:12});
+    PAPER=true;T(r[0],PADL+18,y+rh/2-1,12.5,r[1]==='you'?INK.red:INK.txt,'left','marker');PAPER=false;
+    btn(PADL+108,y+1,P.lw-124,rh-6,w?WEAPONS[w].n:'(none)',()=>cycleSlot(r[1],r[2]),{sz:12,kind:'metal',tc:w?undefined:'#8a8478'});y+=rh;});PAPER=false;
+  btn(PADL+18,VH-52-46,P.lw-36,30,'Auto assign',()=>{autoLoadout();sfx('tap');},{sz:12});
   const S=sceneFor(G.town.inside);
-  ctx.save();rr(P.fx,P.fy,P.fw,P.fh,10);ctx.clip();ctx.translate(P.fx,P.fy);ctx.scale(P.f,P.f);
+  board(P.fx-7,P.fy-7,P.fw+14,P.fh+14,'dark');
+  ctx.save();ctx.beginPath();ctx.rect(P.fx,P.fy,P.fw,P.fh);ctx.clip();ctx.translate(P.fx,P.fy);ctx.scale(P.f,P.f);
   ctx.drawImage(S.bg,0,0,VW,VH);
   for(const t of G.placed)drawTrap(t.k,t.x,t.y,SY(t.y),true);
   const L=[];barricadeItems(L,G.town.barr,G.bar/G.town.barMax);staticDefenders(L,0);lanternItem(L,0);drawList(L);
   ctx.globalAlpha=.7;ctx.drawImage(S.lt,0,0,VW,VH);ctx.globalAlpha=1;lampGlow(0,1);
-  ctx.restore();ctx.lineWidth=1.5;ctx.strokeStyle='#3c474e';rr(P.fx,P.fy,P.fw,P.fh,10);ctx.stroke();
-  rr(P.fx+8,P.fy+P.fh-24,P.fw-16,18,5);ctx.fillStyle='rgba(8,10,12,.7)';ctx.fill();T('Tap the floor to lay a trap. Tap a trap to pick it up.',P.fx+P.fw/2,P.fy+P.fh-15,11,C.dim,'center','normal');
-  const kinds=['bear','mine','gas'],tw=(P.fw-16)/3,ty=P.fy+P.fh+8;
-  kinds.forEach((k,i)=>{const left=trapLeft(k),sel=G.trapSel===k;btn(P.fx+i*(tw+8),ty,tw,38,TRAPS[k].n,()=>{G.trapSel=k;sfx('tap');},{sz:12.5,dis:G.traps[k]<=0,sub:left+' left',line:sel?C.amber:C.line,c1:sel?'#3e2e1e':undefined,c2:sel?'#2c2116':undefined});});
+  ctx.restore();ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=1.5;ctx.strokeRect(P.fx,P.fy,P.fw,P.fh);
+  paper(P.fx+P.fw/2-170,P.fy+P.fh-26,340,22);T('Tap the floor to lay a trap. Tap a trap to pick it up.',P.fx+P.fw/2,P.fy+P.fh-15,10.5,INK.txt,'center','normal');
+  const kinds=['bear','mine','gas'],tw=(P.fw-16)/3,ty=P.fy+P.fh+12;
+  kinds.forEach((k,i)=>{const left=trapLeft(k),sel=G.trapSel===k;btn(P.fx+i*(tw+8),ty,tw,38,TRAPS[k].n,()=>{G.trapSel=k;sfx('tap');},{sz:12.5,dis:G.traps[k]<=0,sub:left+' left',kind:'metal',line:sel?C.amber:undefined});});
   btn(PADL,VH-46,110,38,'Back',()=>{setState('day');},{sz:14,dis:G.hours<=0});
-  btn(VW-PADR-210,VH-46,210,40,'Begin the night',startNight,{sz:18,c1:'#4a3220',c2:'#332216',line:C.amber,tc:C.amber});
+  btn(VW-PADR-210,VH-46,210,40,'Begin the night',startNight,{sz:17,line:C.amber});
 }
 function prepDown(p){
   if(hitBtn(p))return;
@@ -151,7 +149,7 @@ function renderDawn(){
   const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'rgba(150,140,130,.25)');g.addColorStop(1,'rgba(20,18,16,.5)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
   drawGrain();
   const m=modalCard(400,236,.15,40);
-  TS('DAWN',m.x+200,m.y+30,26,C.amber,'center');T('You made it through night '+d.n+'.',m.x+200,m.y+58,14,C.txt,'center');
+  TS('DAWN',m.x+200,m.y+30,26,INK.txt,'center');T('You made it through night '+d.n+'.',m.x+200,m.y+58,14,INK.red,'center','marker');
   d.lines.forEach((s,i)=>T(s,m.x+200,m.y+88+i*22,13,C.dim,'center','normal'));
-  btn(m.x+100,m.y+236-56,200,42,'Start day '+G.day,()=>{setState('day');persist();},{sz:17,c1:'#3e2e1e',c2:'#2c2116',line:C.amber,tc:C.amber});
+  btn(m.x+100,m.y+236-56,200,42,'Start day '+G.day,()=>{setState('day');persist();},{sz:16,line:C.amber});
 }

@@ -3,6 +3,7 @@
       tier, supplies for travel, route choice, loadouts for you and survivors, traps, landscape side-view night with manual aiming,
       headshots, fire modes, permadeath, final stand at the docks
 - [x] v0.4 Real town maps: generated street layouts with buildings on lots, tick buildings then search them together
+- [x] v0.5 Rustic UI: boards, scrap metal, taped paper, paper town map, stencil/typewriter/marker fonts
 - [ ] Human playtest and balance (wave curve, loot rates, time pressure)
 - [x] v0.3 Polish pass: interior per town, room-filling 3/4 perspective, grounded art style, IK animation, persistent corpses/blood/casings,
       lighting and grain, aerial town map, knockback, swarm warning, groans, fades

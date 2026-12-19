@@ -198,7 +198,6 @@ function renderNight(tm){
   if(N.aimP){const p=N.aimP;ctx.strokeStyle='rgba(235,225,200,.75)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.moveTo(p.x-21,p.y);ctx.lineTo(p.x-6,p.y);ctx.moveTo(p.x+6,p.y);ctx.lineTo(p.x+21,p.y);ctx.moveTo(p.x,p.y-21);ctx.lineTo(p.x,p.y-6);ctx.moveTo(p.x,p.y+6);ctx.lineTo(p.x,p.y+21);ctx.stroke();ctx.fillStyle='rgba(235,225,200,.8)';ctx.fillRect(p.x-1,p.y-1,2,2);}
   renderNightHUD(tm);
 }
-function hudPanel(x,y,w,h){rr(x,y,w,h,8);ctx.fillStyle='rgba(8,10,12,.72)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.stroke();}
 function renderNightHUD(tm){
   const t=G.town,P=N.P;
   hudPanel(PADL,8,176,40);T('BARRICADE',PADL+10,19,10,C.dim,'left','normal');T(Math.ceil(N.bar)+' / '+N.barMax,PADL+166,19,11,N.bar<N.barMax*.3?C.red:C.txt,'right');
@@ -208,21 +207,24 @@ function renderNightHUD(tm){
   btns.push({x:pc.x-24,y:0,w:48,h:56,fn:()=>{N.paused=true;}});
   const sw=clamp((VW-PADR-48-(PADL+270)-24)/2,96,140);
   P.slots.forEach((id,i)=>{const x=VW-PADR-48-(P.slots.length-i)*(sw+6),y=8,w=WEAPONS[id],act=i===N.slot;
-    rr(x,y,sw,40,8);ctx.fillStyle=act?'rgba(52,40,26,.88)':'rgba(8,10,12,.72)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=act?C.amber:'rgba(255,255,255,.08)';ctx.stroke();
-    T(w.n,x+9,y+12,11.5,act?C.amber:C.txt);T(w.auto?'AUTO':'TAP',x+sw-8,y+12,9,C.dim,'right','normal');
+    plate(x,y,sw,40);if(act){ctx.fillStyle='rgba(200,150,60,.85)';ctx.fillRect(x+3,y+4,4,32);sprayLine(x+10,y+37,x+sw-12,y+36,1.6,'rgba(210,160,70,.7)');}
+    T(fitText(w.n,sw-44,12,'stencil'),x+12,y+12,12,act?'#e0b060':'#cfc6b2','left','stencil');T(w.auto?'AUTO':'TAP',x+sw-9,y+12,9,'#8f8a80','right','normal');
     const mg=P.mags[id],rel=act&&P.rl>0;
-    if(w.mag<=12&&!w.aoe){const bw=Math.min(9,(sw-20)/w.mag);for(let k=0;k<w.mag;k++){ctx.fillStyle=k<mg?(act?'#c9a35a':'#8a9094'):'rgba(255,255,255,.1)';ctx.fillRect(x+9+k*bw,y+22,bw-2.5,11);}}
-    else T(rel?'reloading':mg+' / '+w.mag,x+9,y+28,12.5,C.txt);
+    if(w.mag<=12&&!w.aoe){const bw=Math.min(9,(sw-24)/w.mag);for(let k=0;k<w.mag;k++){const bx=x+12+k*bw,full=k<mg;ctx.fillStyle=full?'#b08a40':'rgba(255,255,255,.08)';ctx.fillRect(bx,y+24,bw-3,9);if(full){ctx.fillStyle='#d8b060';ctx.beginPath();ctx.moveTo(bx,y+24);ctx.lineTo(bx+(bw-3)/2,y+20.5);ctx.lineTo(bx+bw-3,y+24);ctx.fill();ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(bx+bw-4.2,y+24,1.2,9);}}}
+    else T(rel?'reloading':mg+' / '+w.mag,x+12,y+29,12,'#e6dcc6','left','normal');
     btns.push({x,y:0,w:sw,h:56,fn:()=>selectSlot(i)});});
   const rc={x:VW-PADR-34,y:VH-40,r:28},id=curId(),need=P.mags[id]<WEAPONS[id].mag;
-  ctx.globalAlpha=need||P.rl>0?1:.45;ctx.beginPath();ctx.arc(rc.x,rc.y,rc.r,0,7);ctx.fillStyle='rgba(8,10,12,.78)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=C.amber;ctx.stroke();
-  if(P.rl>0){ctx.beginPath();ctx.arc(rc.x,rc.y,rc.r-5,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-P.rl/WEAPONS[P.rlId].rel));ctx.strokeStyle=C.txt;ctx.lineWidth=3.5;ctx.stroke();}
-  T('RELOAD',rc.x,rc.y+1,11,C.txt,'center');ctx.globalAlpha=1;btns.push({x:rc.x-34,y:rc.y-34,w:68,h:68,fn:startReload});
-  if(N.warn>0){ctx.globalAlpha=clamp(N.warn,0,1);TS('They are coming in numbers',VW/2-60,VH*.2,20,'#d0b07a','center');ctx.globalAlpha=1;}
-  if(N.banner>0){const a=clamp(N.banner/.6,0,1);ctx.fillStyle='rgba(0,0,0,'+(.6*a)+')';ctx.fillRect(0,VH*.3,VW,90);ctx.globalAlpha=a;
-    TS(t.final?'THE LAST STAND':'NIGHT '+(t.nights+1),VW/2,VH*.3+32,32,C.amber,'center');
-    T(t.final?'Hold the terminal until the boats are loaded.':'Holed up in '+INT[t.inside].where+'. '+N.total+' dead are coming.',VW/2,VH*.3+64,14,C.txt,'center','normal');ctx.globalAlpha=1;}
-  if(N.over>0)TS('THE BARRICADE HAS FALLEN',VW/2,VH*.45,30,C.red,'center');
+  ctx.globalAlpha=need||P.rl>0?1:.55;
+  ell(rc.x+2,rc.y+3,rc.r,rc.r,0,'rgba(0,0,0,.55)');{const g=ctx.createRadialGradient(rc.x-8,rc.y-8,2,rc.x,rc.y,rc.r);g.addColorStop(0,'#6c6f70');g.addColorStop(1,'#2c2f31');ctx.fillStyle=g;ctx.beginPath();ctx.arc(rc.x,rc.y,rc.r,0,7);ctx.fill();}
+  ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(rc.x,rc.y,rc.r-5,0,7);ctx.stroke();for(let k=0;k<8;k++){const a=k/8*Math.PI*2;rivet(rc.x+Math.cos(a)*(rc.r-2.5),rc.y+Math.sin(a)*(rc.r-2.5));}
+  ell(rc.x+rc.r*.35,rc.y+rc.r*.3,7,4,.6,'rgba(120,60,25,.35)');
+  if(P.rl>0){ctx.beginPath();ctx.arc(rc.x,rc.y,rc.r-9,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-P.rl/WEAPONS[P.rlId].rel));ctx.strokeStyle='#d8a850';ctx.lineWidth=4;ctx.stroke();}
+  TS('RELOAD',rc.x,rc.y+1,10.5,'#e6dcc6','center');ctx.globalAlpha=1;btns.push({x:rc.x-34,y:rc.y-34,w:68,h:68,fn:startReload});
+  if(N.warn>0){ctx.globalAlpha=clamp(N.warn,0,1);TS('THEY ARE COMING IN NUMBERS',VW/2-60,VH*.2,19,'#c8583c','center');ctx.globalAlpha=1;}
+  if(N.banner>0){const a=clamp(N.banner/.6,0,1);ctx.globalAlpha=a;ctx.fillStyle='rgba(0,0,0,.65)';jagRect(-10,VH*.3,VW+20,92,6,srand(3));ctx.fill();
+    TS(t.final?'THE LAST STAND':'NIGHT '+(t.nights+1),VW/2,VH*.3+34,36,'#d8a04a','center');sprayLine(VW/2-110,VH*.3+56,VW/2+110,VH*.3+55,2,'rgba(170,50,35,.8)');
+    T(t.final?'Hold the terminal until the boats are loaded.':'Holed up in '+INT[t.inside].where+'. '+N.total+' dead are coming.',VW/2,VH*.3+74,13,'#d8cfb8','center','normal');ctx.globalAlpha=1;}
+  if(N.over>0)TS('THE BARRICADE HAS FALLEN',VW/2,VH*.45,32,'#c8432e','center');
   if(N.paused){const m=modalCard(300,190);TS('PAUSED',m.x+150,m.y+36,26,C.txt,'center');
     btn(m.x+40,m.y+70,220,44,'Resume',()=>{N.paused=false;},{sz:17});
     btn(m.x+40,m.y+124,220,44,'Quit to menu',()=>{N=null;setState('menu');persist();},{sz:15,tc:C.red});}

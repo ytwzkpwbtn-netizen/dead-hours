@@ -97,7 +97,7 @@ function drawFloor(I){
   for(let k=0;k<12;k++)floorBlob(rnd(40,VW-60),rnd(FT+20,VH-10),rnd(30,60),'rgba(30,18,12,.35)');
   for(let k=0;k<4;k++)floorBlob(rnd(60,VW*.6),rnd(FT+40,VH-10),rnd(26,46),'rgba(52,12,9,.45)');
 }
-function paper(x,y){const s=SY(y);ctx.save();ctx.translate(x,y);ctx.scale(s,s*.45);ctx.rotate(rnd(0,3));ctx.fillStyle=pick(['rgba(190,184,168,.6)','rgba(170,164,148,.5)']);ctx.fillRect(-6,-4,12,8);ctx.restore();}
+function floorPaper(x,y){const s=SY(y);ctx.save();ctx.translate(x,y);ctx.scale(s,s*.45);ctx.rotate(rnd(0,3));ctx.fillStyle=pick(['rgba(190,184,168,.6)','rgba(170,164,148,.5)']);ctx.fillRect(-6,-4,12,8);ctx.restore();}
 function prop(name,x,y){
   const s=SY(y);ctx.save();ctx.translate(x,y);ctx.scale(s,s);
   switch(name){
@@ -116,7 +116,7 @@ function prop(name,x,y){
   ctx.restore();
 }
 function dressFloor(st){
-  for(let k=0;k<26;k++)paper(rnd(30,VW*.75),rnd(FT+10,VH-6));
+  for(let k=0;k<26;k++)floorPaper(rnd(30,VW*.75),rnd(FT+10,VH-6));
   for(let k=0;k<40;k++){ctx.fillStyle='rgba(200,210,215,.18)';ctx.fillRect(rnd(30,VW*.7),rnd(FT+10,VH-6),1.4,1);}
   const P={house:[['rug',VW*.32,250],['chair',VW*.22,128],['box',VW*.12,112]],church:[['pew',VW*.2,112],['pew',VW*.5,110],['box',VW*.36,124]],store:[['cart',VW*.28,140],['can',VW*.4,300],['can',VW*.45,330],['can',VW*.36,270],['box',VW*.15,118]],
     mill:[['log',VW*.24,116],['log',VW*.4,120],['crates',VW*.62,108]],office:[['desk',VW*.18,112],['desk',VW*.48,114],['chair',VW*.3,140]],garage:[['tire',VW*.3,124],['tire',VW*.36,300],['box',VW*.15,112]],
