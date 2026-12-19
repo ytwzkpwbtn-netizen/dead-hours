@@ -19,15 +19,15 @@ function spawnZ(force,opt){
   opt=opt||{};const d=G.town.diff,t=force||pickZ(zombiePool(d,G.town.nights)),D=ZT[t],y=opt.y!==undefined?opt.y:rnd(LANE_T,LANE_B);
   const run=!force&&t==='normal'&&Math.random()<.09+d*.01,hp=opt.hp||D.hp*(1+.2*d)*(run?.85:1);
   const weap=!force&&(t==='normal'||t==='runner')&&d>=2&&Math.random()<.07+.05*(d-2)?pick(['sledge','machete']):null;
-  const z=Object.assign(zLook(t),{t,x:opt.x!==undefined?opt.x:-30-rnd(0,40),y,s:SY(y),hp,max:hp,sp:D.sp*(1+d*.08)*rnd(.86,1.14)*(run?2.5:1),run,weap,
+  const z=Object.assign(zLook(t),{t,x:opt.x!==undefined?opt.x:-30-rnd(0,40),y,s:SY(y),hp,max:hp,sp:D.sp*(1+d*.08)*(1+.3*clamp(1-d/2,0,1))*rnd(.86,1.14)*(run?2.5:1),run,weap,
     ph:Math.random()*6,hit:0,stuck:0,stag:0,atkT:rnd(.1,D.atk),off:rnd(0,20),dead:false,dying:0,atk:false,burn:0,big:opt.big||1,boss:opt.boss||null,aff:null,elite:false,adm:opt.adm||0,ati:opt.ati||0,callT:opt.boss==='choir'?8:0,spT:rnd(2,6),noHeal:0});
   if(!force&&!opt.extra&&d>=2&&Math.random()<1/14&&t!=='dog'&&t!=='crawler')applyAffix(z,pick(Object.keys(AFFIX)));
   N.zs.push(z);if(opt.extra){N.total++;N.spawned++;}else if(!opt.boss)N.spawned++;return z;
 }
-const NIGHT_K=[17,10,1.8],BASE_D=[1,1,2,2,3,3];
+const NIGHT_K=[17,10.3,1.85],BASE_D=[1,1,2,2,3,3];
 function nightTotal(t){let total=(NIGHT_K[0]+NIGHT_K[1]*t.diff+NIGHT_K[2]*t.diff*t.diff+2*t.nights)*(.85+.3*t.pop);
   total*=1+.15*((t.dang||1)-BASE_D[t.stage]);if(t.tags&&t.tags.includes('quarantine'))total*=1.3;if(t.tags&&t.tags.includes('haven'))total*=.5;
-  if(G.noise)total*=1+.1*G.noise;if(t.final)total*=1.0;return Math.round(total);}
+  if(G.noise)total*=1+.1*G.noise;if(t.final)total*=1.02;return Math.round(total);}
 const AMMO_AUTO=.34,CREW_AMMO=.5;
 function wi(id){if(!N.wi[id])N.wi[id]=wInst(id);return N.wi[id];}
 function wInst(id){
@@ -52,7 +52,7 @@ function atkCount(){let n=0;for(const z of N.zs)if(!z.dead&&z.atk)n++;return n;}
 function startNight(){
   syncThrown();validateLoad();const t=G.town,d=t.diff;G.newW=[];
   sceneFor(t.inside);resetDecals();
-  const total=nightTotal(t),dur=44+d*2,sched=[];for(let i=0;i<total;i++)sched.push(rnd(1.5,dur));
+  const total=nightTotal(t),dur=44+d*2,sched=[],pre=clamp(Math.round(total*.16),3,9);for(let i=0;i<total-pre;i++)sched.push(rnd(.5,dur));
   const swarm=dur*.62;for(let i=0;i<Math.floor(total*.14);i++)sched[i]=swarm+rnd(-1.2,1.2);
   sched.sort((a,b)=>a-b);
   const slots=G.load.you.filter(Boolean);if(!slots.some(id=>WEAPONS[id].inf))slots.push('pistol');
@@ -68,6 +68,7 @@ function startNight(){
         uses:0,max:ups.includes('twice')?2:1,want:0,dmgm:(c.cls==='soldier'?1.1:1)*(ups.includes('dmg')?1.1:1),tower:false};}),
     traps:G.placed.map(p=>({k:p.k,x:p.x,y:p.y,used:false,src:p,hits:0}))};
   N.crew.forEach(c=>{c.mag=wi(c.id).mag;});
+  for(let k=0;k<pre;k++)spawnZ(null,{x:rnd(40,Math.max(120,bxAt(LANE_B)-340))});
   if(N.tower){const best=N.crew.find(c=>c.cls==='marksman')||N.crew[0];if(best)best.tower=true;}
   slots.forEach(id=>N.P.mags[id]=wi(id).mag);
   if(t.boss)N.bossAt={butcher:16,choir:12,harbor:0}[t.boss];
@@ -274,7 +275,7 @@ function bossLogic(dt){
   if(N.boss==='butcher'&&!N.bossSpawned&&N.t>=N.bossAt){N.bossSpawned=true;N.warn=2.6;spawnZ('fat',{boss:'butcher',big:1.55,hp:1250*(1+.1*t.diff),adm:6,ati:1.4,x:-60});fxText(120,200,'THE BUTCHER');sfx('scream');}
   if(N.boss==='choir'&&!N.bossSpawned&&N.t>=N.bossAt){N.bossSpawned=true;spawnZ('screamer',{boss:'choir',big:1.25,hp:300*(1+.1*t.diff),x:-60,y:(LANE_T+LANE_B)/2});fxText(120,200,'THE CHOIR');sfx('scream');}
   if(N.boss==='harbor'&&!N.bossSpawned){N.bossSpawned=true;}
-  if(N.boss==='harbor'){if(!N.p2&&N.t>=N.dur*.35){N.p2=true;spawnZ('armored',{boss:'jugg',big:1.45,hp:900,adm:4,ati:1.5,x:-60});fxText(120,200,'THE JUGGERNAUT');sfx('scream');}
+  if(N.boss==='harbor'){if(!N.p2&&N.t>=N.dur*.35){N.p2=true;spawnZ('armored',{boss:'jugg',big:1.45,hp:950,adm:4,ati:1.5,x:-60});fxText(120,200,'THE JUGGERNAUT');sfx('scream');}
     if(!N.p3&&N.t>=N.dur*.68){N.p3=true;for(let k=0;k<3;k++)spawnZ('bloater',{extra:1,x:-40-k*50});fxText(120,200,'BLOATERS');sfx('scream');}}
   for(const z of N.zs)if(z.boss==='choir'&&!z.dead){z.callT-=dt;if(z.callT<=0){z.callT=15;for(let k=0;k<8;k++)spawnZ(k%3?'normal':'runner',{extra:1,x:-30-k*18});fxText(z.x,z.y-110*z.s,'THE CHOIR CALLS');sfx('scream');}}
 }

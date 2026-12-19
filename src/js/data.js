@@ -10,7 +10,7 @@ function bslope(){return (BXB()-VPX())/(VH-VPY);}
 // auto:true = holding fires continuously; otherwise one tap per shot. inf:true = never needs ammo from the pool
 const WEAPONS={
   pistol:  {n:'Pistol',        tier:0,mag:12, dmg:19, rate:3.6,rel:1.1,rng:560,pel:1,spr:.022,pierce:1,auto:false,give:true, snd:'pistol',  kind:'pistol',len:15,inf:true},
-  revolver:{n:'.357 Revolver', tier:1,mag:6,  dmg:62, rate:1.8,rel:2.4,rng:600,pel:1,spr:.012,pierce:1,auto:false,give:true, snd:'revolver',kind:'pistol',len:19},
+  revolver:{n:'.357 Revolver', tier:1,mag:6,  dmg:42, rate:1.8,rel:2.4,rng:600,pel:1,spr:.012,pierce:1,auto:false,give:true, snd:'revolver',kind:'pistol',len:19},
   chainsaw:{n:'Chainsaw',      tier:1,mag:70, dmg:10, rate:13, rel:3.2,rng:82, pel:1,spr:.03, pierce:3,auto:true, give:false,snd:'saw',     kind:'saw',   len:26,melee:true,inf:true},
   shotgun: {n:'Pump Shotgun',  tier:2,mag:6,  dmg:12, rate:1.15,rel:2.6,rng:330,pel:8,spr:.15, pierce:1,auto:false,give:true, snd:'shotgun', kind:'long',  len:34},
   bow:     {n:'Compound Bow',  tier:2,mag:1,  dmg:85, rate:1.3,rel:.8, rng:700,pel:1,spr:.006,pierce:2,auto:false,give:false,snd:'bow',    kind:'bow',   len:26,inf:true},

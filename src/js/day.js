@@ -74,7 +74,7 @@ function upkeep(){
 }
 
 /* ---------- day screen ---------- */
-function resChip(x,y,w,h,ic,label,val,sub,col){plate(x,y,w,h);icon(ic,x+13,y+12,.9,'#cfc4a8');T(label,x+24,y+12,8.5,'#a8a294','left','normal');TS(String(val),x+9,y+h-12,17,col||CREAM,'left');if(sub)T(sub,x+w-8,y+h-11,8.5,'#c8b896','right','normal');}
+function resChip(x,y,w,h,ic,label,val,sub,col,sc){plate(x,y,w,h);icon(ic,x+13,y+12,.9,'#cfc4a8');T(label,x+24,y+12,8.5,'#a8a294','left','normal');TS(String(val),x+9,y+h-12,17,col||CREAM,'left');if(sub)T(sub,x+w-8,y+h-11,8.5,sc||'#c8b896','right','normal');}
 function renderDay(){
   btns=[];const t=G.town;drawTable();
   if(G.repairH>maxRepairH())G.repairH=maxRepairH();
@@ -89,32 +89,30 @@ function renderDay(){
   const panelW=196,px=VW-PADR-panelW,mx=PADL,mw=px-14-PADL;
   drawTownMap(mx,54,mw,VH-60);
   board(px,52,panelW,VH-56,'dark');
-  const cw=(panelW-24)/2,fd=foodDays(),need=eatersOn(G.day+1);
-  const fast=G.crew.filter(c=>c.perks&&c.perks.includes('frugal')&&(G.day+1)%2===0);
-  resChip(px+8,58,cw,40,'food','FOOD',G.food,'-'+need+'/day',G.food<need?'#d06a50':CREAM);
-  resChip(px+16+cw,58,cw,40,'surv','GROUP',partySize(),fast.length?(fast.length>1?fast.length+' fast':fitText(fast[0].n,52,8.5,'normal')+' fasts'):'');
-  resChip(px+8,102,cw,40,'mats','MATERIALS',G.mats,'');
-  resChip(px+16+cw,102,cw,40,'ammo','AMMO',Math.floor(G.ammo),'');
-  T('BARRICADE (tap)',px+10,153,10,'#b8aa8c','left','normal');
+  const cw=(panelW-24)/2,fd=foodDays(),need=eatersOn(G.day+1),hurt=G.crew.filter(c=>c.wound).length;
+  resChip(px+8,58,cw,40,'food','FOOD',G.food,G.food<need?'none for tomorrow':fd+' day'+(fd===1?'':'s'),G.food<need?'#d06a50':fd<=2?'#d8a04a':CREAM);
+  resChip(px+16+cw,58,cw,40,'mats','MATERIALS',G.mats,'');
+  resChip(px+8,102,cw,40,'ammo','AMMO',Math.floor(G.ammo),'');
+  resChip(px+16+cw,102,cw,40,'surv','GROUP',partySize(),hurt?hurt+' hurt':'',CREAM,'#e07a5a');
+  const pct=G.bar/t.barMax,bs=pct>.75?['Solid','#a8c070']:pct>.4?['Damaged','#d8a04a']:['Failing','#d06a50'];
+  T('BARRICADE',px+10,153,10,'#b8aa8c','left','normal');T(bs[0],px+panelW-10,153,11,bs[1],'right','normal');
   const add=Math.min(t.barMax-G.bar,G.repairH*repairRate());
-  T(Math.ceil(G.bar)+(add?' +'+add:'')+' / '+t.barMax,px+panelW-10,153,11,G.bar<t.barMax*.4?'#d06a50':CREAM,'right','normal');
-  bar(px+10,161,panelW-20,9,G.bar/t.barMax,G.bar/t.barMax>.4?'#9c7a40':C.red);btns.push({x:px+6,y:144,w:panelW-12,h:34,fn:()=>{if(!G.ui)G.ui={k:'fort'};}});
-  if(add){ctx.fillStyle='rgba(210,170,90,.45)';ctx.fillRect(px+10+(panelW-20)*G.bar/t.barMax,161,(panelW-20)*add/t.barMax,9);}
+  bar(px+10,160,panelW-20,9,pct,pct>.4?'#9c7a40':C.red);btns.push({x:px+6,y:144,w:panelW-12,h:40,fn:()=>{if(!G.ui)G.ui={k:'fort'};}});
+  if(add){ctx.fillStyle='rgba(210,170,90,.45)';ctx.fillRect(px+10+(panelW-20)*G.bar/t.barMax,160,(panelW-20)*add/t.barMax,9);}
+  T('tap to fortify',px+panelW-10,177,8.5,'#8f8672','right','normal');
   // repair hours: bottle-cap steppers
-  T('REPAIR',px+10,192,11,'#d8ccb0','left','stencil');
-  btn(px+82,178,28,28,'-',repairMinus,{kind:'cap',dis:!!G.ui||G.repairH<=0,sz:16});
-  TS(G.repairH+'h',px+128,193,16,G.repairH?'#e0b060':'#8a8070','center');
-  btn(px+146,178,28,28,'+',repairPlus,{kind:'cap',dis:!!G.ui||G.bar>=t.barMax,sz:16});
-  T(G.bar>=t.barMax?'barricade is solid':G.mats<1?'no materials to repair with':G.repairH?'uses '+G.repairH+' material'+(G.repairH>1?'s':'')+', '+repairRate()+' HP each':repairRate()+' HP per hour, 1 material each',px+10,217,9.5,'#a89a7e','left','normal');
+  T('REPAIR',px+10,203,11,'#d8ccb0','left','stencil');
+  btn(px+82,189,28,28,'-',repairMinus,{kind:'cap',dis:!!G.ui||G.repairH<=0,sz:16});
+  TS(G.repairH+'h',px+128,204,16,G.repairH?'#e0b060':'#8a8070','center');
+  btn(px+146,189,28,28,'+',repairPlus,{kind:'cap',dis:!!G.ui||G.bar>=t.barMax,sz:16});
+  T(G.bar>=t.barMax?'Barricade is solid':G.mats<1?'No materials to repair with':G.repairH?'+'+add+' HP, uses '+G.repairH+' material'+(G.repairH>1?'s':''):'Each hour repairs about '+repairRate()+' HP',px+10,229,9.5,'#a89a7e','left','normal');
   const tk=(G.tick||[]).filter(i=>!t.bs[i].searched);G.tick=tk;
-  const plan=[];if(tk.length)plan.push(tk.length+' search'+(tk.length>1?'es':'')+' ('+tickedHours()+'h)');if(G.repairH)plan.push('repair ('+G.repairH+'h)');if(G.fortPlan.length)plan.push(G.fortPlan.map(k=>FORTS[k].n.toLowerCase()).join(', '));
-  T('PLAN',px+10,238,11,'#d8ccb0','left','stencil');wrap(plan.length?plan.join(', '):'nothing yet - tick buildings on the map',panelW-20,10,'normal').slice(0,2).forEach((l,k)=>T(l,px+10,253+k*13,10,plan.length?CREAM:'#8a8070','left','normal'));
-  if(G.food<need)T('Not enough food for tomorrow!',px+10,285,10,'#e07050','left','normal');
-  else T('Food lasts '+fd+' day'+(fd===1?'':'s'),px+10,285,10,'#a89a7e','left','normal');
-  T('Noise',px+10,300,10,'#a89a7e','left','normal');for(let i=0;i<3;i++){ctx.fillStyle=i<G.noise?'#c8583c':'rgba(255,255,255,.12)';ctx.fillRect(px+44+i*9,294,7,11);}
-  {const ms=moraleState();T(MORALE[ms]+' morale',px+panelW-10,300,10,ms===2?CREAM:ms===1?'#d8a04a':'#d06a50','right','normal');}
-  G.relics.forEach((id,k)=>{const rx=px+10+k*29,ry=313;plate(rx,ry,25,25);T(RELICS[id].s,rx+12.5,ry+13.5,10.5,CREAM,'center','stencil');btns.push({x:rx,y:ry,w:25,h:25,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
-  btn(px+8,VH-58,panelW-16,48,'Go to next night',pressGo,{line:C.amber,sz:16,sub:plan.length?'carry out the plan':'rest until dark',dis:!!G.ui});
+  const plan=[];if(tk.length)plan.push(tk.length+' search'+(tk.length>1?'es':''));if(G.repairH)plan.push('repair');if(G.fortPlan.length)plan.push('fortify');
+  if(G.food<need)T('Not enough food for tomorrow!',px+10,252,10,'#e07050','left','normal');
+  T('Noise',px+10,270,10,'#a89a7e','left','normal');for(let i=0;i<3;i++){ctx.fillStyle=i<G.noise?'#c8583c':'rgba(255,255,255,.12)';ctx.fillRect(px+44+i*9,264,7,11);}
+  {const ms=moraleState();T(MORALE[ms]+' morale',px+panelW-10,270,10,ms===2?CREAM:ms===1?'#d8a04a':'#d06a50','right','normal');}
+  G.relics.forEach((id,k)=>{const rx=px+10+k*29,ry=287,rw=25;plate(rx,ry,rw,rw);T(RELICS[id].s,rx+12.5,ry+13.5,10.5,CREAM,'center','stencil');btns.push({x:rx,y:ry,w:rw,h:rw,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
+  btn(px+8,VH-58,panelW-16,48,'Go to next night',pressGo,{line:C.amber,sz:16,sub:plan.length?plan.join(' + '):'rest until dark',dis:!!G.ui});
   if(!G.ui&&!tk.length&&!G.repairH&&t.bs.some(b=>!b.searched)&&stateT<8){paper(mx+mw/2-160,VH-40,320,26);T('Tap buildings to tick them for searching',mx+mw/2,VH-26,11.5,INK.txt,'center','normal');}
   if(G.flash&&G.flash.t>0){paper(mx+mw/2-210,VH-46,420,32,'#e2c9b0');T(fitText(G.flash.s,400,12,'normal'),mx+mw/2,VH-29,12,INK.red,'center','normal');}
   if(G.ui)renderModal();

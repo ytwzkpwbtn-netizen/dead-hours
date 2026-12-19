@@ -209,3 +209,16 @@ ok4(Object.keys(d4.EV).length>=40,'event pool has '+Object.keys(d4.EV).length+' 
       try{(o.run(c2)||[]).filter(Boolean);}catch(e){err++;console.log(id,i,e.message);}if(g2.food<0||g2.mats<0||g2.ammo<0||g2.crew.length>5||g2.morale<0||g2.morale>100||g2.noise>3)err++;}}}}
   ok4(err===0,'all 24 new events: every option runs with any crew, resources stay valid');}
 console.log(f4?f4+' GEAR/EVENT TESTS FAILED':'ALL GEAR/EVENT TESTS PASSED');}
+
+{
+const {dh:d5}=require('./harness');const fs=require('fs');let f5=0;const ok5=(c,m)=>{if(!c){f5++;console.log('FAIL',m);}else console.log('ok  ',m);};
+// pacing: zombies are already in the room and contact comes quickly
+{let slow=0,low=0;for(let r=0;r<10;r++){d5.state='menu';d5.newGame();const G=d5.G;G.town.diff=r%3*.5;d5.toPrep();d5.startNight();const N=d5.N;N.banner=0;if(N.zs.length<3)low++;let t=0;for(;t<30*30&&d5.N&&!d5.N.zs.some(z=>z.atk);t++){d5.setBot({ax:300,ay:300,fire:false});d5.update(1/30);}if(t/30>16)slow++;}
+  ok5(low===0,'every night starts with at least 3 zombies already in the room');ok5(slow===0,'first contact within 16 seconds on early nights');d5.setBot(null);}
+// the revolver is no longer stronger than a hunting rifle shot for shot, and is well below the heavy pistol
+ok5(d5.WEAPONS.revolver.dmg<=45&&d5.WEAPONS.revolver.dmg<d5.WEAPONS.heavypistol.dmg/2&&d5.WEAPONS.revolver.dmg<d5.WEAPONS.rifle.dmg/2.5,'revolver damage is moderate ('+d5.WEAPONS.revolver.dmg+')');
+// the page is locked to the game
+{const src=fs.readFileSync(require('path').join(__dirname,'..','template.html'),'utf8');
+  ok5(/position:fixed/.test(src)&&/overscroll-behavior:none/.test(src)&&/touch-action:none/.test(src),'page CSS is fixed, no overscroll, no touch panning');
+  ok5(/gesturestart/.test(src)&&/dblclick/.test(src)&&/touchend/.test(src)&&/passive:false/.test(src),'page blocks double-tap zoom, pinch and scroll gestures');}
+console.log(f5?f5+' PACING/LOCK TESTS FAILED':'ALL PACING/LOCK TESTS PASSED');}

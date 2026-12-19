@@ -83,3 +83,12 @@ New modules: `extra.js` (data tables: ROADS, TAGS, CLASSES, RELICS, PARTS, ROUND
 - 24 new events (41 total). Road, town-arrival (`queueTownEvent`) and dawn pools; seen events are weighted down (`G.evSeen`). `revealAhead()` backs the map and gossip events.
 - Roads capped at 4 days; the first road out of the start town can never be a back road or washed-out.
 - Start food 10, ammo 80. Bot (60 runs): 53% at skill .5, 60% at .7.
+
+
+## v0.9.2 changes
+- **Page lock:** `template.html` pins html/body/canvas (`position:fixed`), blocks touchstart/move/end, gesture*, dblclick, wheel, contextmenu (non-passive) and resets scroll. Audio is unlocked on `touchend` before the default is cancelled.
+- **Night pacing:** 16% of a night (3-9 zombies) starts already in the room; the rest are scheduled from 0.5 s; zombies on early nights (diff < 2) walk up to 30% faster. First contact is about 8 s on night one (`tests/pacing.js`).
+- **Revolver** damage 62 -> 42.
+- **Maps:** `glyphs.js` holds drawn symbols (skulls, tag badges, road glyphs) and `placeRect` (least-overlap label placement with clamping). County map: tokens show a road symbol plus days, tags are badges, danger is skulls (a guess until scouted), card rows are Road / Food needed / Danger / What is there / Loot, and a Key button explains every symbol. Town map: building labels use `placeRect`. `tests/labels.js` and `tests/townlabels.js` count overlaps across hundreds of generated maps (about 0 in 400 and 1 in 300).
+- **Day panel:** food shows days left, group shows how many are hurt, barricade shows Solid/Damaged/Failing, plan text and HP numbers removed.
+- Balance retuned after the pacing change: NIGHT_K [17,10.3,1.85], final night x1.02, Juggernaut 950 HP. Bot (80 runs): 52% at skill .5, 61% at .7.

@@ -46,6 +46,7 @@ with sync_playwright() as p:
     ev("__dh.setBot(null);(()=>{const n=__dh.N;n.paused=true;})()");pg.wait_for_timeout(200);s('17_pause');ev("__dh.N.paused=false;__dh.N.zs.forEach(z=>z.dead=true);__dh.N.zs.length=0;__dh.N.sched.length=0;__dh.N.spawned=__dh.N.total;__dh.N.bossSpawned=true")
     ev("__dh.state='day';__dh.G.lvq=[];__dh.G.food=60;__dh.G.ui=null;__dh.G.evq=[];__dh.G.arrive=null;__dh.G.tick=[];__dh.G.phase='day'");pg.wait_for_timeout(400);s('18_day_tags')
     ev("__dh.G.lvq=[];__dh.G.pendingBoon=0;__dh.G.evq=[];__dh.G.ui=null;__dh.openWorld()");pg.wait_for_timeout(400);ev("(()=>{const e=__dh.outRoutes()[0];__dh.G.sel=e.b;})()");pg.wait_for_timeout(300);s('19_world')
+    ev("__dh.WM.key=true");pg.wait_for_timeout(300);s('19b_map_key');ev("__dh.WM.key=false")
     ev("__dh.G.ui=null;(()=>{const e=__dh.outRoutes()[0];__dh.doTravel(e);})()");pg.wait_for_timeout(500);s('20_arrive')
     ev("__dh.state='help'");pg.wait_for_timeout(300);s('21_help')
     print('errors:',errs)

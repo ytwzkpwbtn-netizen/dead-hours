@@ -1,6 +1,6 @@
 import os,re
 SRC=os.path.dirname(os.path.abspath(__file__))
-MODS=['core','data','art','ui','scene','townmap','world','extra','events','bench','day','prep','night','main']
+MODS=['core','data','art','ui','glyphs','scene','townmap','world','extra','events','bench','day','prep','night','main']
 game='\n'.join(open(os.path.join(SRC,'js',m+'.js')).read() for m in MODS)
 open(os.path.join(SRC,'game.js'),'w').write(game)   # concatenated copy (generated; used by tools/tests)
 import base64
