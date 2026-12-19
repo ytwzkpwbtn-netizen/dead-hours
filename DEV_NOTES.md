@@ -46,7 +46,10 @@ crew, moonlight through boarded windows, dark entrance on the left). Film grain 
 Geometry lives in data.js (`FT`, `VPY`, `LANE_T/B`, `SY(y)` scale by depth, `bxAt(y)` barricade line).
 
 ## UI direction (rustic, do not drift back to clean/rounded)
-Everything looks scavenged: buttons are nailed boards (`board()`, primary = worn red paint, `kind:'metal'` = riveted plate),
+Everything looks scavenged. Buttons are objects, never boxes: primary actions are red-painted arrow signposts (`btn` with `line:C.amber`),
+ordinary ones are saw-cut planks with a snapped corner, small ones are shipping tags on twine (`kind:'tag'`), weapon pickers are
+scrap-metal offcuts (`kind:'metal'`), trap choices are crate fronts (`kind:'crate'`). Each sits at a slight random angle.
+Daylight shows as 'hours free X/12' (unallocated hours), not tallies.
 HUD panels are scrap-metal plates (`plate()`), pop-ups are taped paper notes (`modalCard()` turns on PAPER mode, which re-inks light
 text colours dark), the town map is a stained, folded paper map with masking-tape labels and red-marker ticks, daylight is chalk tally
 marks, headings are distressed stencil (`TS()` caches each string with speckle wear). No rounded rectangles: `rr()` is a plain rect.

@@ -31,9 +31,9 @@ function renderMenu(tm,dt){
   paper(PADL+8,154,322,26);tape(PADL+16,156,30,-.5);T('Thirty days. One road. The last boats leave Harbor City.',PADL+18,167,10.5,INK.txt,'left','normal');
   let y=192;
   if(hasSave&&G&&G.alive){btn(PADL+8,y,230,50,'Continue',()=>{G.ui=null;setState('day');},{sz:19,line:C.amber,sub:G.town.n+', day '+G.day});y+=56;}
-  btn(PADL+8,y,230,hasSave?40:50,'New run',()=>newGame(),{sz:hasSave?15:19,sub:hasSave?'erases your current run':''});y+=hasSave?50:58;
-  btn(PADL+8,y,110,36,'How to play',()=>setState('help'),{sz:13});
-  btn(PADL+128,y,110,36,M.mute?'Sound: off':'Sound: on',()=>{M.mute=!M.mute;persist();},{sz:13});
+  btn(PADL+8,y,230,hasSave?40:50,'New run',()=>newGame(),{sz:hasSave?15:19,sub:hasSave?'erases your current run':'',line:hasSave?undefined:C.amber});y+=hasSave?50:58;
+  btn(PADL+8,y,110,36,'How to play',()=>setState('help'),{sz:13,kind:'tag'});
+  btn(PADL+128,y,110,36,M.mute?'Sound: off':'Sound: on',()=>{M.mute=!M.mute;persist();},{sz:13,kind:'tag'});
   T('runs '+M.runs+'  /  escaped '+M.wins+'  /  v'+VERSION,PADL+10,VH-14,10.5,'#a89c84','left','normal');
 }
 function renderHelp(){
@@ -44,7 +44,7 @@ function renderHelp(){
     ['Prepare','Every town you hole up in a different building. Hand weapons to your survivors, then lay bear traps, land mines and gas cylinders on the floor. Shoot a gas cylinder to set it off.'],
     ['Nights','Touch and hold to aim and fire. Automatic weapons keep firing while held. Pistols, shotguns and rifles need a tap per shot. Aim for the head. Armored zombies shrug off body shots, and zombies carrying weapons can kill your survivors. If the barricade falls, the run is over.']];
   let y=58;L.forEach(r=>{T(r[0],px+22,y,14,INK.red,'left','marker');y+=17;wrap(r[1],pw-44,11.5,'normal').forEach(l=>{T(l,px+22,y,11.5,INK.txt,'left','normal');y+=14.5;});y+=6;});
-  PAPER=false;btn(VW/2-70,VH-50,140,38,'Back',()=>setState('menu'),{sz:15});
+  PAPER=false;btn(VW/2-70,VH-50,140,38,'Back',()=>setState('menu'),{sz:15,kind:'tag'});
 }
 function endCard(rows,y){const w=300,x=VW/2-w/2,h=24+rows.length*22;paper(x,y,w,h);tape(x+w/2,y+2,46,-.05);PAPER=true;
   rows.forEach((r,i)=>{T(r[0],x+18,y+20+i*22,12,INK.dim,'left','normal');T(r[1],x+w-18,y+20+i*22,13,INK.txt,'right','marker');});PAPER=false;}
@@ -56,7 +56,7 @@ function renderOver(){
   T(G.reason==='late'?'The last boat left without you.':G.reason==='overrun'?'The barricade fell and the dead poured in.':'Run ended.',VW/2,104,13,'#e0d6c0','center','normal');
   endCard([['Reached',G.town.n+', day '+G.day],['Zombies put to rest',String(G.kills)],['Survivors rescued',String(G.rescued)],['Nights survived',String(G.nightsWon)]],122);
   btn(VW/2-110,VH-96,220,46,'New run',()=>newGame(),{sz:18,line:C.amber});
-  btn(VW/2-110,VH-46,220,36,'Menu',()=>setState('menu'),{sz:14});
+  btn(VW/2-80,VH-46,160,36,'Menu',()=>setState('menu'),{sz:14,kind:'tag'});
 }
 function renderWin(){
   btns=[];
@@ -69,7 +69,7 @@ function renderWin(){
   T('The boats pull away at first light.',VW/2,100,13,'#f0e6d0','center','normal');
   endCard([['Put to rest',String(G.kills)],['Survivors with you',String(G.crew.length)],['Nights survived',String(G.nightsWon)]],116);
   btn(VW/2-110,VH-96,220,46,'New run',()=>newGame(),{sz:18,line:C.amber});
-  btn(VW/2-110,VH-46,220,36,'Menu',()=>setState('menu'),{sz:14});
+  btn(VW/2-80,VH-46,160,36,'Menu',()=>setState('menu'),{sz:14,kind:'tag'});
 }
 function renderRotate(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0c0e10';ctx.fillRect(0,0,cv.width,cv.height);
