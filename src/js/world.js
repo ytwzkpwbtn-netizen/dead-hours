@@ -39,42 +39,52 @@ function renderWorld(){
     names.push({n,p,tw,x:lx,y:n.y>.82?p.y-27-(isHere?13:0):p.y+13,w:tw,h:hh});}
   for(const n of W.nodes)names.push({x:P(n).x-10,y:P(n).y-10,w:20,h:20,dot:1});
   for(const e of W.edges){const q=curve(P(W.nodes[e.a]),P(W.nodes[e.b]));let best=null;
-    for(const t of[.5,.38,.62,.28,.72]){const c=at(q,t),r={e,opt:e.a===G.at,x:c.x-14,y:c.y-8,w:28,h:15};if(!names.some(s=>ov(r,s))&&!rl.some(s=>ov(r,s))){best=r;break;}if(!best)best=r;}
+    for(const t of[.5,.38,.62,.28,.72]){const c=at(q,t),r={e,opt:e.a===G.at,x:c.x-23,y:c.y-8,w:46,h:15};if(!names.some(s=>ov(r,s))&&!rl.some(s=>ov(r,s))){best=r;break;}if(!best)best=r;}
     rl.push(best);}
   for(const nm of names){if(nm.dot)continue;const n=nm.n,p=nm.p,visited=G.visited.includes(n.id),isHere=n.id===G.at,can=reach.has(n.id);
     const nr={village:5,rural:7,town:9,city:9}[n.kind]||7;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(p.x+1.5,p.y+2,nr+.5,0,7);ctx.fill();
     ctx.fillStyle=visited?'#3a2a1c':'#e8dcc0';ctx.strokeStyle=INK.txt;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(p.x,p.y,nr,0,7);ctx.fill();ctx.stroke();if(n.kind==='town'&&!visited){ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,nr-3,0,7);ctx.stroke();}
     if(n.final){ctx.strokeStyle=INK.red;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p.x,p.y-5);ctx.lineTo(p.x,p.y+5);ctx.moveTo(p.x-4,p.y-2);ctx.lineTo(p.x+4,p.y-2);ctx.arc(p.x,p.y+1,4,.3,Math.PI-.3);ctx.stroke();}
     else if(visited&&!isHere)markerTick(p.x,p.y,6,'#e8dcc0');
+    {const seen=nodeTagsVisible(n);let bx=p.x+nr+6;
+      if(seen)n.tags.forEach(tg=>{ell(bx,p.y-nr-1,5.5,5.5,0,tg==='lair'?'rgba(150,32,22,.9)':'rgba(40,28,18,.85)');T(TAGS[tg].l,bx,p.y-nr-.5,8,'#f0e4c8','center','stencil');bx+=12;});
+      else if(!n.final&&n.layer>G.world.nodes[G.at].layer)T('?',bx,p.y-nr-1,10,'rgba(43,34,24,.7)','center','marker');
+      for(let k=0;k<n.dang;k++){ctx.fillStyle='rgba(150,32,22,.85)';ctx.beginPath();ctx.moveTo(p.x+nr+4+k*5,p.y+3);ctx.lineTo(p.x+nr+6.5+k*5,p.y+7);ctx.lineTo(p.x+nr+4+k*5,p.y+11);ctx.lineTo(p.x+nr+1.5+k*5,p.y+7);ctx.closePath();ctx.fill();}}
     if(isHere)markerCircle(p.x,p.y,14,13,INK.red,n.id*3+1);
     if(can&&G.sel===n.id)markerCircle(p.x,p.y,15,14,INK.red,n.id*5+2);
     T(n.name,nm.x,nm.y+7,12,isHere||can?INK.txt:'rgba(43,34,24,.7)','left','marker');
     if(isHere)T('you are here',nm.x+nm.tw/2,nm.y+20,9.5,INK.red,'center','normal');
     if(can)btns.push({x:p.x-26,y:p.y-22,w:52,h:44,fn:()=>{G.sel=n.id;sfx('tap');}});}
-  for(const q of rl){labelTape(q.x,q.y,q.w,q.h,q.e.a*7+q.e.b,q.opt?'rgba(236,214,150,.98)':'rgba(222,208,160,.85)');T(q.e.days+'d',q.x+14,q.y+8,10.5,q.opt?INK.red:INK.txt,'center','marker');}
+  for(const q of rl){labelTape(q.x,q.y,q.w,q.h,q.e.a*7+q.e.b,q.opt?'rgba(236,214,150,.98)':'rgba(222,208,160,.85)');T(q.e.days+'d '+ROADS[q.e.type].s,q.x+23,q.y+8,9.5,q.opt?INK.red:INK.txt,'center','marker');}
   // the route card
   const cx=g.cx,cw=g.cw;paper(cx,g.my,cw,g.mh);tape(cx+cw/2,g.my+2,44,.05);PAPER=true;
   const e=outs.find(x=>x.b===G.sel);
   if(!e){TS('WHERE NEXT?',cx+cw/2,g.my+30,17,INK.txt,'center');
     wrap('Tap a town joined to yours by a red road. Longer roads take more days, and the group eats every day on the road.',cw-30,11,'normal').forEach((l,k)=>T(l,cx+15,g.my+56+k*14,11,INK.dim,'left','normal'));
-    outs.forEach((o,k)=>{const n=W.nodes[o.b],y=g.my+140+k*26;T(n.name,cx+15,y,12,INK.txt,'left','marker');T(o.days+'d, '+travelCost(o.days)+' food',cx+cw-15,y,11,routeOk(o)?INK.dim:INK.red,'right','normal');});}
-  else{const n=W.nodes[e.b],cost=travelCost(e.days);
+    outs.forEach((o,k)=>{const n=W.nodes[o.b],y=g.my+140+k*26,d=roadDays(o);T(n.name,cx+15,y,12,INK.txt,'left','marker');T(d+'d, '+travelCost(d)+' food',cx+cw-15,y,11,routeOk(o)?INK.dim:INK.red,'right','normal');});}
+  else{const n=W.nodes[e.b],days=roadDays(e),cost=travelCost(days),R=ROADS[e.type],seen=nodeTagsVisible(n),late=G.day+days>DAYS_LIMIT,clearNote=e.type==='washed'?(G.mats>=e.clear?'clears for '+e.clear+' mats':'needs '+e.clear+' mats or +1 day'):'';
     TS(n.name.toUpperCase(),cx+cw/2,g.my+28,fitText(n.name.toUpperCase(),cw-20,17,'stencil')===n.name.toUpperCase()?17:14,INK.txt,'center');
-    T(n.final?'The last boats leave from here.':'A '+townBlurb(n)+'.',cx+cw/2,g.my+50,11,INK.dim,'center','normal');
-    const rows=[['Road',e.days+' day'+(e.days>1?'s':''),INK.txt],['Food needed',cost+' (have '+G.food+')',G.food<cost?INK.red:INK.txt],['Arrive',(G.day+e.days>DAYS_LIMIT?'too late, ':'')+'day '+(G.day+e.days),G.day+e.days>DAYS_LIMIT?INK.red:INK.txt],
-      ['Crowds',n.pop<.9?'thin':n.pop>1.15?'heavy':'normal',INK.txt],['Shelter',INT[n.inside].where.replace(/^(a|an|the) /,''),INK.txt],['Barricade',n.bar+' HP',INK.txt],['Weapons',['','basic','fair','good','military','best'][n.tier],INK.txt]];
-    rows.forEach((r,k)=>{T(r[0],cx+14,g.my+76+k*20,10.5,INK.dim,'left','normal');T(fitText(r[1],cw-84,12,'marker'),cx+cw-14,g.my+76+k*20,12,r[2],'right','marker');});
+    T(n.final?'The last boats leave from here.':'A '+townBlurb(n)+'.',cx+cw/2,g.my+48,11,INK.dim,'center','normal');
+    const dg='!'.repeat(n.dang)+'.'.repeat(3-n.dang);
+    const rows=[['Road',R.n+', '+days+'d',INK.txt],['Road note',clearNote||R.d,e.type==='washed'&&G.mats<e.clear?INK.red:INK.txt],['Food needed',cost+' (have '+G.food+')',G.food<cost?INK.red:INK.txt],['Arrive',(late?'too late, ':'')+'day '+(G.day+days),late?INK.red:INK.txt],
+      ['Danger',dg,n.dang>=3?INK.red:INK.txt],['Tags',seen?(n.tags.length?n.tags.map(t=>TAGS[t].n).join(', '):'none'):'unknown yet',INK.txt],['Shelter',INT[n.inside].where.replace(/^(a|an|the) /,''),INK.txt],['Barricade',n.bar+' HP',INK.txt],['Weapons',['','basic','fair','good','military','best'][n.tier],INK.txt]];
+    rows.forEach((r,k)=>{T(r[0],cx+14,g.my+70+k*19,10,INK.dim,'left','normal');T(fitText(r[1],cw-84,11.5,'marker'),cx+cw-14,g.my+70+k*19,11.5,r[2],'right','marker');});
     PAPER=false;const ok=routeOk(e);
     btn(cx+12,g.my+g.mh-58,cw-24,46,ok?'Set off':G.food<cost?'Need '+(cost-G.food)+' more food':'Too late',()=>doTravel(e),{dis:!ok,line:C.amber,kind:'sign',sz:16,sub:ok?'leave '+G.town.n:''});}
-  {const ly=g.my+212;T('ON THE MAP',cx+14,ly,9,INK.dim,'left','normal');[['village',5],['rural town',7],['town',9]].forEach((k,i)=>{const yy=ly+16+i*16;ctx.strokeStyle=INK.txt;ctx.fillStyle='#e8dcc0';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(cx+24,yy,k[1]*.8,0,7);ctx.fill();ctx.stroke();T(k[0],cx+42,yy+1,10.5,INK.txt,'left','marker');});}
   PAPER=false;
   btn(g.mx+10,g.my+g.mh-40,96,32,'Back',()=>{setState('day');},{sz:13,kind:'tag'});
 }
+function nodeTagsVisible(n){if(G.visited.includes(n.id)||n.id===G.at)return true;const here=G.world.nodes[G.at];return n.layer>here.layer&&n.layer-here.layer<=sight();}
 function doTravel(e){
-  if(!routeOk(e))return;const cost=travelCost(e.days),from=G.town.n,node=G.world.nodes[e.b];
-  G.food-=cost;G.day+=e.days;G.at=node.id;G.visited.push(node.id);
-  G.town=makeTown(node);G.bar=Math.round(G.town.barMax*rnd(.45,.7));G.placed=[];G.tick=[];G.repairH=0;G.hunger=0;G.sel=null;G.phase='day';MAPCACHE=null;
-  G.log=['Arrived in '+node.name+' after '+e.days+' day'+(e.days>1?'s':'')+' on the road.'];
-  G.ui={k:'arrive',lines:[e.days+' day'+(e.days>1?'s':'')+' on the road from '+from+'.','The group ate '+cost+' food on the way.','Shelter: '+INT[node.inside].where+'.','The barricade is only half built: '+G.bar+' / '+G.town.barMax+'.']};
-  setState('day');sfx('door');persist();
+  if(!routeOk(e))return;const days=roadDays(e),cost=travelCost(days),from=G.town.n,node=G.world.nodes[e.b],lines=[];
+  if(e.type==='washed'){if(G.mats>=e.clear){G.mats-=e.clear;lines.push('Cleared the washed-out road with '+e.clear+' materials.');}else lines.push('You could not clear the washed-out road. It cost a day.');}
+  G.food-=cost;G.day+=days;G.at=node.id;G.visited.push(node.id);
+  const prefab=G.kits.prefab>0;G.town=makeTown(node);G.bar=prefab?G.town.barMax:Math.round(G.town.barMax*rnd(.45,.7));if(prefab){G.kits.prefab--;}
+  G.placed=[];G.tick=[];G.repairH=0;G.hunger=0;G.sel=null;G.phase='day';G.forts=[];G.fortPlan=[];G.lostHours=0;MAPCACHE=null;
+  G.log=['Arrived in '+node.name+' after '+days+' day'+(days>1?'s':'')+' on the road.'];
+  G.evq=[];queueRoadEvents(e.type,days);if(node.tags.includes('market'))G.evq.push('trader');if(node.tags.includes('haven'))G.evq.push('recruit');
+  lines.unshift(days+' day'+(days>1?'s':'')+' on the '+ROADS[e.type].n.toLowerCase()+' from '+from+'.','The group ate '+cost+' food on the way.');
+  lines.push('Shelter: '+INT[node.inside].where+'.',prefab?'The prefab barricade goes up: '+G.bar+' / '+G.town.barMax+'.':'The barricade is only half built: '+G.bar+' / '+G.town.barMax+'.');
+  if(node.boss&&!node.final)lines.push('A boss lair is here: '+BOSS_OF[node.boss].n+'.');
+  G.arrive={lines};setState('day');sfx('door');persist();
 }

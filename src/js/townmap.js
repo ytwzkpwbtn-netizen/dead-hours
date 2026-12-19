@@ -3,9 +3,9 @@ const MH=340;
 function mapArea(){const panelW=196,px=VW-PADR-panelW,mw=px-12-PADL;return{x:PADL,y:54,w:mw,h:VH-60};}
 function mapW(){const A=mapArea();return clamp(MH*A.w/A.h,430,680);}
 // footprint [along the road, depth], setback from the kerb (parking, front yards)
-const FOOT={farm:[44,30],diner:[46,32],hardware:[58,40],house:[34,26],apt:[50,38],corner:[40,30],mart:[80,50],bank:[44,34],gun:[40,30],police:[60,44],army:[66,46],gas:[62,40],clinic:[52,38]};
-const SETBACK={farm:14,diner:18,hardware:16,house:10,apt:8,corner:16,mart:30,bank:12,gun:10,police:16,army:12,gas:8,clinic:12};
-const ROOF={farm:['#6a4a3a','#5a4a40','#664a38'],diner:['#5e5850','#5a5248'],hardware:['#5a5a54','#56544c'],house:['#5a4b43','#4b4846','#63574b','#47423d','#584038'],apt:['#56595b','#5a5550'],corner:['#5d5a53'],mart:['#5f625e'],bank:['#5e6064'],gun:['#4f4a45'],police:['#4f555a'],army:['#4f533f'],gas:['#5a5650'],clinic:['#636765']};
+const FOOT={bunker:[34,26],farm:[44,30],diner:[46,32],hardware:[58,40],house:[34,26],apt:[50,38],corner:[40,30],mart:[80,50],bank:[44,34],gun:[40,30],police:[60,44],army:[66,46],gas:[62,40],clinic:[52,38]};
+const SETBACK={bunker:10,farm:14,diner:18,hardware:16,house:10,apt:8,corner:16,mart:30,bank:12,gun:10,police:16,army:12,gas:8,clinic:12};
+const ROOF={bunker:['#4a4d4a','#444844'],farm:['#6a4a3a','#5a4a40','#664a38'],diner:['#5e5850','#5a5248'],hardware:['#5a5a54','#56544c'],house:['#5a4b43','#4b4846','#63574b','#47423d','#584038'],apt:['#56595b','#5a5550'],corner:['#5d5a53'],mart:['#5f625e'],bank:['#5e6064'],gun:['#4f4a45'],police:['#4f555a'],army:['#4f533f'],gas:['#5a5650'],clinic:['#636765']};
 const HINT={'$':'Shops like this often hold supplies.',gun:'A likely spot for weapons and traps.',gas:'Fuel, supplies, maybe traps.','':'Homes and clinics are where survivors turn up.'};
 function srand(s){s=Math.abs(s|0)%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647;}
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;}

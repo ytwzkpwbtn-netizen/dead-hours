@@ -87,6 +87,7 @@ function icon(k,x,y,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s||1,s||1);ct
     case'wp':ctx.fillRect(-6,-3,12,3.2);ctx.fillRect(-6,0,4,5);ctx.fillRect(3.5,-4.4,2,1.4);break;
     case'trap':ctx.beginPath();ctx.arc(0,1,5.5,Math.PI,0);ctx.stroke();for(let i=-4;i<=4;i+=2){ctx.beginPath();ctx.moveTo(i,1);ctx.lineTo(i+.8,-2.5);ctx.stroke();}ctx.fillRect(-6.5,1,13,1.8);break;
     case'hp':ctx.save();ctx.rotate(-.6);ctx.fillRect(-1,-1,2.2,9);ctx.fillRect(-4.5,-4,9,3.4);ctx.restore();break;
+    case'relic':ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(5,0);ctx.lineTo(0,6);ctx.lineTo(-5,0);ctx.closePath();ctx.fill();break;
     case'gas':ctx.fillRect(-4,-4,8,9);ctx.fillRect(1,-6,3,2.4);ctx.fillStyle='rgba(255,240,210,.55)';ctx.fillRect(-2.5,-2,5,3);break;
   }ctx.restore();}
 /* the table everything sits on */

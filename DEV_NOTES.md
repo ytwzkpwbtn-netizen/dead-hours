@@ -62,3 +62,14 @@ marks, headings are distressed stencil (`TS()` caches each string with speckle w
 Fonts are embedded as base64 by build.py from `src/fonts/`: Black Ops One (stencil, OFL), Special Elite (typewriter, Apache 2.0),
 Permanent Marker (marker, Apache 2.0). Licences sit beside the font files. Surfaces are cached (`surface()`), and static screens are only
 redrawn when their state signature changes (`staticSig()` in main.js).
+
+
+## Roguelike layer (v0.9)
+New modules: `extra.js` (data tables: ROADS, TAGS, CLASSES, RELICS, PARTS, ROUNDS, RECIPES, FORTS, KITS, AFFIX), `events.js` (EV table, event queue, boon offers, `pumpEvents`), `bench.js` (workbench + fortify sheet). Build order: `...world, extra, events, bench, day, prep, night, main`.
+- **Roads/tags/fog:** `decorateWorld` gives each edge a type (days adjusted, washed-out roads need `clear` materials or +1 day) and each town 0-2 tags, danger 1-3, one Butcher lair (layer 2), one Choir lair (layer 3), Harbormaster at the port. Tags visible `sight()` steps ahead (1, +1 Bloodhound, +1 Scout).
+- **Events:** `G.evq` queued on travel/dawn; `pumpEvents()` shows one modal at a time (boon, level-up, event, arrival). Options carry `safe`, `dis()` (disabled reason), `o` (odds text; shown with Gambler's coin).
+- **Survivors:** classes with passives and an auto-firing ability (needs Steady morale), tap the portrait to time it. Wounds (first hit), death (second). XP per night; level 2 at 3, level 3 at 6 (choice of two upgrades).
+- **Weapons:** 19 new ids in WEAPONS (`res` = non-ammo resource, `rc` cost, `burn`, `flame`, `flare`, `sil`, `hsm`). `wInst(id)` merges attachments/prefix; `wearGun` handles condition and jams; `roundFor`/`payRound` handle special rounds. Melee: `melee:true,inf:true` (no ammo).
+- **Night:** `N.boss`/`bossLogic`, elite affixes in `applyAffix`, fires, turret, fence, wire, second line, Rosary, tower.
+- **Tests:** `tests/logic.js` (90 checks), `tests/nights.js` (isolated boss nights), `tests/sim.js` (full runs; `lossnights` arg lists lost nights). Save key `deadhours_v6`.
+- **Balance (bot, 40 runs):** ~48% at skill .5, ~35% at .7 (bot aims poorly with new weapons, so .7 is under-reported); final-night wins ~68%.

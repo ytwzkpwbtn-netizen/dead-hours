@@ -13,3 +13,8 @@
 - [ ] Survivor traits (medic, mechanic) and a bigger barricade upgrade path
 - [ ] Music and ambience, touch haptics, tutorial prompts on the first night
 - [ ] Settings (difficulty: 30/40/50 days), stats screen, seed sharing
+
+## v0.9 done
+Road types, town tags, fog, danger, Noise, morale, 17 events, classes/flaws/levels/wounds, 19 weapons, attachments, rounds, wear/jams, crafting, 7 fortifications + kits, 15 relics, 5 new zombies, elites, 3 bosses.
+## Next
+Meta-progression (unlocks between runs), daily seed, more events/relics, art pass on boss tells, audio for new weapons, real-phone testing.

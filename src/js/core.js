@@ -1,6 +1,6 @@
 'use strict';
-const VERSION='0.8';
-const SAVE_KEY='deadhours_v5';
+const VERSION='0.9';
+const SAVE_KEY='deadhours_v6';
 /* ---------- helpers ---------- */
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}

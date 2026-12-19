@@ -8,11 +8,11 @@ function trapOk(x,y){return y>=LANE_T&&y<=LANE_B&&x>PADL+ARR_W+8&&x<bxAt(y)-46;}
 function prepSettled(){return Math.abs(PG.x-PG.target*VW)<1;}
 function inR(x,y,r){return x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;}
 function prepFlash(s){PG.msg={t:1.8,s};sfx('bad');}
-const SHORT={revolver:'.357',shotgun:'Shotgun',bow:'Bow',ump:'UMP',sawnoff:'Sawn-off',rifle:'Rifle',m4:'M4',ak:'AK-47',minigun:'Minigun',rpg:'RPG',chainsaw:'Chainsaw',uzi:'Uzi',pistol:'Pistol'};
-function wName(id,w,sz){const n=WEAPONS[id].n.toUpperCase();return fitText(n,w,sz,'stencil')===n?n:fitText(SHORT[id].toUpperCase(),w,sz,'stencil');}
+const SHORT={club:'Pipe',machete:'Machete',fireaxe:'Axe',crossbow:'X-bow',flaregun:'Flares',doublebarrel:'Double',lever:'Lever',nailgun:'Nailgun',heavypistol:'Heavy',supsmg:'SupSMG',dmr:'DMR',molotov:'Molotov',pipebomb:'Pipe bomb',lmg:'LMG',grenadel:'Grenade',flamer:'Flamer',amr:'AMR',autoshot:'AutoSG',revolver:'.357',shotgun:'Shotgun',bow:'Bow',ump:'UMP',sawnoff:'Sawn-off',rifle:'Rifle',m4:'M4',ak:'AK-47',minigun:'Minigun',rpg:'RPG',chainsaw:'Chainsaw',uzi:'Uzi',pistol:'Pistol'};
+function wName(id,w,sz){const n=wLabel(id).toUpperCase();return fitText(n,w,sz,'stencil')===n?n:fitText(SHORT[id].toUpperCase(),w,sz,'stencil');}
 
 /* ---------- guns fitted into a box, and painted silhouettes for the shadow board ---------- */
-function gunBox(id){const w=WEAPONS[id],L=w.len;switch(w.kind){case'pistol':return[-4,L,-4,8];case'bow':return[-16,10,-18,18];case'saw':return[-12,L+1,-7,5];case'smg':return[-12,L,-3,12];case'rifle':return[-14,L,-6,11];case'mini':return[-6,L+2,-6,16];case'rpg':return[-14,L+8,-7,11];default:return[-18,L,-7,6];}}
+function gunBox(id){const w=WEAPONS[id],L=w.len;switch(w.kind){case'blade':return[-8,L+3,-5,5];case'axe':return[-5,L+4,-10,7];case'xbow':return[-14,L,-16,15];case'throw':return[-8,8,-12,8];case'flame':return[-15,L+4,-9,10];case'pistol':return[-4,L,-4,8];case'bow':return[-16,10,-18,18];case'saw':return[-12,L+1,-7,5];case'smg':return[-12,L,-3,12];case'rifle':return[-14,L,-6,11];case'mini':return[-6,L+2,-6,16];case'rpg':return[-14,L+8,-7,11];default:return[-18,L,-7,6];}}
 function gunFitS(id,mw,mh){const b=gunBox(id);return Math.min(mw/(b[1]-b[0]),mh/(b[3]-b[2]));}
 function drawGunFit(id,cx,cy,mw,mh,rot){const b=gunBox(id),s=gunFitS(id,mw,mh);ctx.save();ctx.translate(cx,cy);if(rot)ctx.rotate(rot);ctx.scale(s,s);ctx.translate(-(b[0]+b[1])/2,-(b[2]+b[3])/2);drawGun(id);ctx.restore();}
 const SIL={};
@@ -49,7 +49,7 @@ function drawCard(c,g){
   ctx.strokeStyle='rgba(20,14,8,.75)';ctx.lineWidth=1.5;ctx.strokeRect(px,py,pw,ph);
   PAPER=true;
   T(fitText(you?'YOU':sv.n,w-10,15,'marker'),x+w/2,y+79,15,you?INK.red:INK.txt,'center','marker');
-  if(!you)(sv.perks||[]).forEach((pk,k)=>T(fitText(PERKS[pk].n,w-12,9.5,'normal'),x+w/2,y+96+k*11,9.5,INK.red,'center','normal'));
+  if(!you){T(fitText((CLASSES[sv.cls]||{n:'Survivor'}).n+(sv.lv>1?' L'+sv.lv:''),w-10,10,'normal'),x+w/2,y+93,10,INK.txt,'center','normal');T(fitText((sv.wound?'WOUNDED - ':'')+(sv.perks||[]).filter(k=>PERKS[k]).map(k=>PERKS[k].n).join(', '),w-8,8.5,'normal'),x+w/2,y+105,8.5,sv.wound||(sv.perks||[]).some(k=>PERKS[k]&&PERKS[k].bad)?INK.red:INK.dim,'center','normal');}
   PAPER=false;
 }
 function drawSocket(s,tm,hover){
@@ -59,7 +59,9 @@ function drawSocket(s,tm,hover){
   if(show){
     if(s.k==='you'){drawGunFit(id,s.x+36,s.y+s.h/2+3,50,20);TS(wName(id,s.w-74,10),s.x+66,s.y+s.h/2+3,10,'#ece4d0','left');}
     else{drawGunFit(id,s.x+s.w/2,s.y+20,s.w-16,22);TS(wName(id,s.w-8,9),s.x+s.w/2,s.y+s.h-9,9,'#ece4d0','center');}
-    if(!WEAPONS[id].inf)icon('ammo',s.x+s.w-9,s.y+9,.6,'#b8a882');}
+    if(!WEAPONS[id].inf&&!WEAPONS[id].res)icon('ammo',s.x+s.w-9,s.y+9,.6,'#b8a882');
+    const rk=G.wround[id]||'std';if(roundOpts(id).length>1||rk!=='std'){const bx=s.x+s.w-34,by=s.y+s.h-15;T(rk==='std'?'STD':ROUNDS[rk].l,bx+16,by+7,9,rk==='std'?'#8f8678':'#e0b060','center','stencil');btns.push({x:bx+BTNOX,y:by-2,w:32,h:16,fn:()=>cycleRound(id)});}
+    const cd=condOf(id);if(cd<100&&!WEAPONS[id].inf){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(s.x+8,s.y+s.h-6,s.w-16,3);ctx.fillStyle=cd<30?'#c8584a':cd<65?'#c9a04a':'#7a9a50';ctx.fillRect(s.x+8,s.y+s.h-6,(s.w-16)*cd/100,3);}}
   else{drawGunSil('pistol',s.k==='you'?s.x+30:s.x+s.w/2,s.k==='you'?s.y+s.h/2+2:s.y+19,28,14,1,'#cdbf9e',.22);
     T('pistol',s.k==='you'?s.x+56:s.x+s.w/2,s.k==='you'?s.y+s.h/2+3:s.y+s.h-9,9,'#8a8478',s.k==='you'?'left':'center','normal');}
   if(dr){const ok=canHold(dr,s.k);ctx.save();ctx.setLineDash([5,3]);ctx.lineWidth=hover?3:2;
@@ -91,14 +93,16 @@ function renderArmory(tm){
   T(rackList().length?'drag a weapon onto someone, or tap it to hand it out':'only pistols so far - search gun shops and police stations',PADL+g.mainW-10,g.ry+13,9.5,'#a89a7e','right','normal');
   for(const t of rackTiles(g))drawRackTile(t);
   btn(PADL,VH-44,86,34,'Menu',()=>{persist();setState('menu');},{kind:'tag',sz:12});
-  btn(PADL+94,VH-44,112,34,'Auto-arm',()=>{autoLoadout();sfx('find');},{kind:'tag',sz:12});
-  const tn=G.traps.bear+G.traps.mine+G.traps.gas;
+  btn(PADL+94,VH-44,104,34,'Auto-arm',()=>{autoLoadout();sfx('find');},{kind:'tag',sz:12});
+  btn(PADL+206,VH-44,110,34,'Workbench',()=>{PG.bench=true;},{kind:'tag',sz:12});
+  const tn=G.traps.bear+G.traps.mine+G.traps.gas+G.traps.wire;
   btn(g.ax,64,ARR_W,226,'LAY TRAPS',()=>{PG.target=1;sfx('tap');},{kind:'tall',vert:true,sz:15,line:C.amber});
   paper(g.ax+4,296,ARR_W-8,22);T(tn?tn+' trap'+(tn>1?'s':''):'no traps',g.ax+ARR_W/2,307,9.5,tn?INK.txt:INK.dim,'center','normal');
 }
 
 /* ---------- the trap page: the shelter itself ---------- */
-function trayRects(){const x0=Math.max(PADL+268,VW*.4),w=Math.min(104,(VW-PADR-x0-16)/3);return['bear','mine','gas'].map((k,i)=>({k,x:x0+i*(w+8),y:8,w,h:66}));}
+function trayKinds(){const k=['bear','mine','gas'];if(G.traps.wire>0)k.push('wire');return k;}
+function trayRects(){const x0=Math.max(PADL+268,VW*.4),ks=trayKinds(),w=Math.min(104,(VW-PADR-x0-8*(ks.length-1))/ks.length);return ks.map((k,i)=>({k,x:x0+i*(w+8),y:8,w,h:66}));}
 function crateBox(x,y,w,h,dis){const Wd=Math.round(w),Hd=Math.round(h),key='crate'+(dis?'d':'')+'|'+Wd+'|'+Hd;let c=SFC.get(key);
   if(!c){c=makeCanvas((Wd+28)*2,(Hd+28)*2);withCtx(c,2,()=>{ctx.translate(14,14);btnSfc(Wd,Hd,srand(Wd*3+Hd),'crate',dis?'dis':'plain');});SFC.set(key,c);}ctx.drawImage(c,x-14,y-14,Wd+28,Hd+28);}
 function renderTrapPage(tm){
@@ -128,6 +132,7 @@ function renderPrep(tm,dt){
   if(d&&d.moved){const p=d.p;
     if(d.type==='wp'){drawGunSil(d.id,p.x+5,p.y-2,96,34,1,'#000',.35,-.1);drawGunFit(d.id,p.x,p.y-8,96,34,-.1);}
     else{const lx=p.x+PG.x-VW,ok=PG.target===1&&trapOk(lx,p.y),s=ok?SY(p.y):1.15;ell(p.x,p.y,17*s,5.5*s,0,ok?'rgba(130,200,90,.4)':'rgba(220,70,50,.4)');drawTrap(d.k,p.x,p.y,s,true);}}
+  if(PG.bench)renderBench();
   if(PG.msg&&PG.msg.t>0){PG.msg.t-=dt||.016;paper(VW/2-200,VH-92,400,30,'#e2c9b0');T(fitText(PG.msg.s,384,12,'normal'),VW/2,VH-76,12,INK.red,'center','normal');}
   if(PG.info>=0){const c=G.crew[PG.info];if(!c)PG.info=-1;else{const pk=c.perks||[],h=96+pk.length*36,m=modalCard(330,h);
     TS(c.n.toUpperCase(),m.x+165,m.y+28,20,INK.txt,'center');
@@ -135,6 +140,7 @@ function renderPrep(tm,dt){
     T('tap anywhere to close',m.x+165,m.y+h-15,9.5,INK.dim,'center','normal');PAPER=false;}}
 }
 function prepDown(p){
+  if(PG.bench){hitBtn(p);return;}
   if(PG.info>=0){PG.info=-1;sfx('tap');return;}
   if(hitBtn(p))return;
   if(!prepSettled())return;
