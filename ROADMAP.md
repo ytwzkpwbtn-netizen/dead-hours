@@ -2,6 +2,7 @@
 - [x] v0.2 Structure rebuilt around the original's loop: 30 day journey, town maps, hour-limited searches, pre-rolled loot that scales by
       tier, supplies for travel, route choice, loadouts for you and survivors, traps, landscape side-view night with manual aiming,
       headshots, fire modes, permadeath, final stand at the docks
+- [x] v0.4 Real town maps: generated street layouts with buildings on lots, tick buildings then search them together
 - [ ] Human playtest and balance (wave curve, loot rates, time pressure)
 - [x] v0.3 Polish pass: interior per town, room-filling 3/4 perspective, grounded art style, IK animation, persistent corpses/blood/casings,
       lighting and grain, aerial town map, knockback, swarm warning, groans, fades

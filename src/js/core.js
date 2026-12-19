@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.3';
+const VERSION='0.4';
 const SAVE_KEY='deadhours_v3';
 /* ---------- helpers ---------- */
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -78,7 +78,7 @@ function setState(s){if(s!==state)FADE=.28;state=s;stateT=0;}
 
 /* ---------- input ---------- */
 function ptr(e){return{x:(e.clientX-OXp)/SC,y:(e.clientY-OYp)/SC};}
-function hitBtn(p){for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){if(!b.dis){audioInit();b.fn();}return true;}}return false;}
+function hitBtn(p){for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){if(b.map){audioInit();mapTap(p);return true;}if(!b.dis){audioInit();b.fn();}return true;}}return false;}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();const q=ptr(e),p={id:e.pointerId,x:q.x,y:q.y,role:null};ptrs.set(e.pointerId,p);onDown(p);});
 cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const q=ptr(e);p.x=q.x;p.y=q.y;});
 const upH=e=>{const p=ptrs.get(e.pointerId);if(!p)return;onUp(p);ptrs.delete(e.pointerId);};

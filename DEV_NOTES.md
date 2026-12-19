@@ -7,7 +7,9 @@ nothing is copied. Single-file HTML5 canvas PWA, landscape only. **Completely se
 ## Design (researched from the original, adapted)
 - A 30-day journey across 5 towns (start, 3 choices of 2 routes, final city). Reaching the final city triggers a last stand at
   the docks; surviving that night wins. Running out of days, or the barricade falling at any point, ends the run (permadeath).
-- Each town has a top-down map of buildings, each with a fixed search time (2-6h). You have 12 hours a day. Buildings can only be
+- Each town has a generated aerial street map (`townmap.js`: main street, cross streets, winding lanes, sometimes a creek; Harbor
+  City sits on the waterfront). Buildings sit on lots facing their road, shops prefer the main street. Tap buildings to tick them,
+  then Search runs them in order and shows grouped results. Buildings each with a fixed search time (2-6h). You have 12 hours a day. Buildings can only be
   searched once. Loot is pre-rolled when the town is generated: supplies (days of travel), weapons, survivors, traps.
   Weapon tiers scale with the town (tier 1 revolver/chainsaw up to tier 5 AK/minigun/RPG). Symbols hint at contents ($ supplies, gun
   weapons/traps, gas station traps). Per-town guarantees keep every town leavable.
@@ -23,7 +25,7 @@ nothing is copied. Single-file HTML5 canvas PWA, landscape only. **Completely se
   Zombies: normal, runner, dog, fat, armored; some carry sledges or machetes and can kill companions over the barricade.
 
 ## Layout
-`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, scene, day, night, main (into `src/game.js`, generated and
+`src/js/*.js` are concatenated by `src/build.py` in order: core, data, art, scene, townmap, day, night, main (into `src/game.js`, generated and
 git-ignored, and `index.html`). Logical canvas is 400 high by 640 to 900 wide, letterboxed. `window.__dh` is the test hook.
 
 ## Workflow

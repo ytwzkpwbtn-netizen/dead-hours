@@ -109,6 +109,6 @@ loadSave();
 window.__dh={get G(){return G;},get N(){return N;},get state(){return state;},set state(v){setState(v);},get M(){return M;},
   newGame,openBuilding,startSearch,finishSearch,repairHour,toPrep,startNight,toTravel,doTravel,autoLoadout,validateLoad,placeTrap,endNight,
   update(dt){if(state==='day'&&G)updateDay(dt);if(state==='night'&&N)updateNight(dt);},
-  searchNow(i){G.ui={k:'search',i};finishSearch();G.ui=null;},setBot(b){BOT=b;},zHead(z){return zParts(z).h;},
+  searchNow(i){searchOne(i);},tick(i){mapTapIndex(i);},searchTicked,setBot(b){BOT=b;},zHead(z){return zParts(z).h;},
   tap(x,y){const p={x,y,role:null};onDown(p);onUp(p);},VW:()=>VW,VH:()=>VH,STAGES,WEAPONS,BT,bxAt,LANE_T,LANE_B};
 requestAnimationFrame(frame);

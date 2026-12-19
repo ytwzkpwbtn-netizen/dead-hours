@@ -154,7 +154,7 @@ function endNight(){
   lines.push('Barricade: '+G.bar+' / '+t.barMax+(G.bar<t.barMax*.5?'  (needs work)':''));
   const nn=t.nights;
   if(t.final){M.wins++;M.best=99;G.alive=false;hasSave=false;N=null;setState('win');sfx('dawn');try{localStorage.setItem(SAVE_KEY,JSON.stringify({M,run:null}));}catch(e){}return;}
-  G.day++;G.hours=DAY_HOURS;N=null;
+  G.day++;G.hours=DAY_HOURS;G.tick=[];N=null;
   if(G.day>DAYS_LIMIT){gameOver('late');return;}
   lines.push('Day '+G.day+' of '+DAYS_LIMIT+'.');
   G.dawn={n:nn,lines};setState('dawn');sfx('dawn');persist();
