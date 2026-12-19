@@ -120,9 +120,9 @@ function tryWorld(fixed){
   return{nodes,edges};
 }
 function decorateWorld(nodes,edges){
-  for(const e of edges){const la=nodes[e.a].layer,ks=Object.keys(ROADS).filter(k=>k!=='checkpoint'||la>=1),ws=ks.map(k=>ROADS[k].w);let r=Math.random()*ws.reduce((a,b)=>a+b),pk=ks[0];
+  for(const e of edges){const la=nodes[e.a].layer,ks=Object.keys(ROADS).filter(k=>(k!=='checkpoint'||la>=1)&&(la>0||(k!=='back'&&k!=='washed'))),ws=ks.map(k=>ROADS[k].w);let r=Math.random()*ws.reduce((a,b)=>a+b),pk=ks[0];
     for(let i=0;i<ks.length;i++){r-=ws[i];if(r<=0){pk=ks[i];break;}}
-    e.type=pk;e.days=clamp(e.days+ROADS[pk].dd,1,5);if(pk==='washed')e.clear=ri(4,8);}
+    e.type=pk;e.days=clamp(e.days+ROADS[pk].dd,1,4);if(pk==='washed')e.clear=ri(4,8);}
   let havens=0;
   for(const n of nodes){n.tags=[];n.boss=null;if(n.layer===0||n.final)continue;
     const cand=['market','bunker','hospital'];if(n.layer>=2)cand.push('quarantine','depot');if(n.layer<=4&&havens<2)cand.push('haven');
@@ -150,7 +150,7 @@ const XLOOT={gun:{part:.35,round:.3,xs:[['bolt',.25,4,8],['flare',.15,1,3],['gre
   army:{part:.45,round:.4,xs:[['grenade',.3,2,4],['flare',.2,1,3],['fuel',.25,3,6],['pipe',.15,1,2]]},gas:{xs:[['fuel',.55,3,8]]},hardware:{part:.12,xs:[['molotov',.15,1,2]]},house:{part:.04},apt:{part:.05},farm:{xs:[['bolt',.12,3,6]]}};
 function mergeLoot(a,b){a.food+=b.food;a.mats+=b.mats;a.ammo+=b.ammo;a.surv=a.surv||b.surv;a.wp=a.wp||b.wp;a.trap=a.trap||b.trap;a.parts=a.parts.concat(b.parts);a.xs=a.xs.concat(b.xs);a.round=a.round||b.round;a.kit=a.kit||b.kit;return a;}
 function rollLoot(t,tier){const d=BT[t],L={food:0,mats:0,ammo:0,surv:false,wp:false,trap:null,parts:[],xs:[],round:null};
-  const xd=XLOOT[t]||{};if(Math.random()<(KITLOOT[t]||0))L.kit=pick(['turret','gen','fence','prefab']);if(Math.random()<(xd.part||0))L.parts.push(pick(Object.keys(PARTS)));if(Math.random()<(xd.round||0))L.round={k:pick(['hp','ap','inc','slug']),n:ri(8,20)};
+  const xd=XLOOT[t]||{};if(Math.random()<(KITLOOT[t]||0))L.kit='prefab';if(Math.random()<(xd.part||0))L.parts.push(pick(Object.keys(PARTS)));if(Math.random()<(xd.round||0))L.round={k:pick(['hp','ap','inc','slug']),n:ri(8,20)};
   for(const x of xd.xs||[])if(Math.random()<x[1])L.xs.push({k:x[0],n:ri(x[2],x[3])});
   const amt=(s,k)=>s&&Math.random()<s[0]?Math.max(1,Math.round(ri(s[1],s[2])*k)):0;
   L.food=amt(d.food,1+.08*(tier-1));L.mats=amt(d.mats,1+.08*(tier-1));L.ammo=amt(d.ammo,1+.08*(tier-1));
@@ -186,9 +186,9 @@ function totalHours(t){return t.bs.reduce((a,b)=>a+b.hours,0);}
 function newRun(){
   const world=makeWorld(),start=world.nodes[0],town=makeTown(start);
   return{alive:true,day:1,world,at:start.id,visited:[start.id],town,bar:Math.round(town.barMax*.7),
-    food:8,mats:12,ammo:60,crew:[],weapons:['pistol'],seenW:['pistol'],load:{you:[null,null],crew:{}},
+    food:10,mats:12,ammo:80,crew:[],weapons:['pistol'],seenW:['pistol'],load:{you:[null,null],crew:{}},
     traps:{bear:0,mine:0,gas:0,wire:0},placed:[],tick:[],repairH:0,hunger:0,phase:'day',newW:[],
-    noise:0,morale:70,relics:[],parts:[],att:{},cond:{},pfx:{},wround:{},rs:{hp:0,ap:0,inc:0,slug:0},xs:{bolt:0,flare:0,grenade:0,fuel:0,molotov:0,pipe:0},kits:{prefab:0,gen:0,turret:0,fence:0},deploy:null,forts:[],fortPlan:[],evq:[],pendingBoon:0,lostHours:0,arrive:null,lvq:[],
+    noise:0,morale:70,relics:[],evSeen:{},revealed:[],parts:[],att:{},cond:{},pfx:{},wround:{},rs:{hp:0,ap:0,inc:0,slug:0},xs:{bolt:0,flare:0,grenade:0,fuel:0,molotov:0,pipe:0},kits:{prefab:0,gen:0,turret:0,fence:0},deploy:null,forts:[],fortPlan:[],evq:[],pendingBoon:0,lostHours:0,arrive:null,lvq:[],
     kills:0,nightsWon:0,found:0,lost:0,rescued:0,deserted:0,log:['Day 1. The helicopter is wreckage. Make it to Harbor City before the boats leave.'],ui:null};
 }
 function addLog(s){G.log.push(s);while(G.log.length>6)G.log.shift();}
@@ -206,9 +206,9 @@ function sight(){return 1+(hasR('hound')?1:0)+(clsCount('scout')?1:0);}
 function roadDays(e){return e.days+(e.type==='washed'&&G.mats<e.clear?1:0);}
 function partySize(){return 1+G.crew.length;}
 function eatsToday(c,day){const fr=c.perks&&c.perks.includes('frugal')&&day%2===0;return fr?0:(c.perks&&c.perks.includes('glutton')?2:1);}
-function eatersOn(day){if(hasR('rations')&&day%3===0)return 0;let n=1;for(const c of G.crew)n+=eatsToday(c,day);if(hasR('mule')&&G.crew.length>=5)n++;return n;}
+function eatersOn(day){if(hasR('rations')&&day%3===0)return 0;let n=1;for(const c of G.crew)n+=eatsToday(c,day);return n;}
 function travelCost(days){let f=0;for(let d=1;d<=days;d++)f+=eatersOn(G.day+d);return f;}
-function dayHours(){let h=BASE_HOURS+(hasR('stim')?2:0);for(const c of G.crew)h+=(c.wound?CREW_HOURS/2:CREW_HOURS)+(c.perks&&c.perks.includes('tireless')?1:0);h=Math.floor(h)-(G.lostHours||0);if(G.hunger>0)h=Math.floor(h/2);return Math.max(1,h);}
+function dayHours(){let h=BASE_HOURS+(hasR('stim')?1:0);for(const c of G.crew)h+=(c.wound?CREW_HOURS/2:CREW_HOURS)+(c.perks&&c.perks.includes('tireless')?1:0);h=Math.floor(h)-(G.lostHours||0);if(G.hunger>0)h=Math.floor(h/2);return Math.max(1,h);}
 function tickedHours(){return(G.tick||[]).reduce((a,i)=>a+G.town.bs[i].hours,0);}
 function planHours(){return(G.repairH||0)+(G.fortPlan||[]).reduce((a,k)=>a+FORTS[k].h,0);}
 function freeHours(){return G.phase==='prep'?0:dayHours()-tickedHours()-planHours();}
@@ -226,7 +226,7 @@ function makeSurvivor(cls){
 function removeCrew(ixs){const keep=[],load={};G.crew.forEach((c,i)=>{if(!ixs.includes(i)){load[keep.length]=G.load.crew[i]||null;keep.push(c);}});G.crew=keep;G.load.crew=load;}
 
 /* ---------- loadout: the player has two slots, each survivor one. Empty = pistol sidearm ---------- */
-function wScoreYou(id){const w=WEAPONS[id];const cyc=w.mag/w.rate+w.rel,dps=(w.mag*(w.aoe?250:w.dmg)*w.pel)/cyc*(w.pierce>1?1.3:1);return w.melee?dps*.5:dps;}
+function wScoreYou(id){const w=WEAPONS[id];const cyc=w.mag/w.rate+w.rel,dps=(w.mag*(w.aoe?250:w.dmg)*w.pel)/cyc*(w.pierce>1?1.3:1);return w.melee?dps*.28:dps;}
 function wScoreCrew(id){const w=WEAPONS[id];return w.aoe?260:w.dmg*w.pel*(w.pierce>1?1.3:1);}
 function canHold(id,k){return id==='pistol'||k==='you'||WEAPONS[id].give;}
 function holderOf(id){if(G.load.you[0]===id)return{k:'you',i:0};if(G.load.you[1]===id)return{k:'you',i:1};for(const k in G.load.crew)if(G.load.crew[k]===id)return{k:'crew',i:+k};return null;}
@@ -251,7 +251,7 @@ function validateLoad(){
 function stockShots(id){const w=WEAPONS[id];if(w.inf)return 999;const k=w.res||'ammo',have=k==='ammo'?G.ammo:k==='mats'?G.mats:G.xs[k];return have/Math.max(.05,costOf(id));}
 function availOf(id){const w=WEAPONS[id];return w.inf?1.1:clamp(stockShots(id)/(w.res?25:40),.04,1);}
 function autoLoadout(){
-  const have=G.weapons.filter(id=>id!=='pistol'&&(G.cond[id]===undefined||G.cond[id]>0)),ys=id=>wScoreYou(id)*availOf(id)*(G.cond[id]!==undefined&&G.cond[id]<30?.7:1);
+  const have=G.weapons.filter(id=>id!=='pistol'&&(G.cond[id]===undefined||G.cond[id]>0)),ys=id=>wScoreYou(id)*availOf(id)*1;
   const sorted=have.slice().sort((a,b)=>ys(b)-ys(a)),main=sorted[0]||null;
   const second=sorted.filter(id=>id!==main).sort((a,b)=>{const m=main&&WEAPONS[main];const ra=m&&WEAPONS[a].auto!==m.auto?1.35:1,rb=m&&WEAPONS[b].auto!==m.auto?1.35:1;return ys(b)*rb-ys(a)*ra;})[0]||null;
   G.load.you=[main,second];

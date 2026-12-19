@@ -34,11 +34,11 @@ function searchOne(i){
   if(b.locked){if(G.mats>=6){G.mats-=6;items.push(ln('mats','Cut the lock open: -6 materials',1));}else{addNoise(2);items.push(ln('ammo','Shot the lock open: +2 Noise',1));}}
   if(b.guard){const r=skirmish(.5);addNoise(1);if(r.win)items.push(ln('surv','Cleared the guards at the depot'));
     else{items.push(ln('surv','The guards drove you off',1));const l=lose('ammo',ri(10,18));if(l)items.push(l);const w=woundRandom();if(w)items.push(w);G.found+=items.length;addLog(BT[b.type].n+': driven off.');return items;}}
-  let L=b.loot;if(hasR('bell')){L=mergeLoot(Object.assign({},L,{parts:L.parts.slice(),xs:L.xs.slice()}),rollLoot(b.type,G.town.tier));}
+  let L=b.loot;if(hasR('bell')&&Math.random()<.5){L=mergeLoot(Object.assign({},L,{parts:L.parts.slice(),xs:L.xs.slice()}),rollLoot(b.type,G.town.tier));}
   const k=1+.25*(perkCount('scavenger')+clsCount('provider')),sc=hasR('scrap');
   if(L.food){const f=Math.round(L.food*k)+(perkCount('forager')?2*perkCount('forager'):0);G.food+=f;items.push({ic:'food',s:'+'+f+' food'});}
   if(L.mats){const m=Math.round(L.mats*k*(sc?1.3:1));G.mats+=m;items.push({ic:'mats',s:'+'+m+' materials'});}
-  if(L.ammo){const a=Math.round(L.ammo*k*(sc?.8:1));G.ammo+=a;items.push({ic:'ammo',s:'+'+a+' ammo'});}
+  if(L.ammo){const a=Math.round(L.ammo*k);G.ammo+=a;items.push({ic:'ammo',s:'+'+a+' ammo'});}
   if(L.surv){if(G.crew.length<maxCrew()){const s=makeSurvivor();G.crew.push(s);G.rescued++;items.push({ic:'surv',s:s.n+' joins ('+CLASSES[s.cls].n+'): '+s.perks.map(p=>PERKS[p].n).join(', ')});}
     else{G.food+=3;items.push({ic:'food',s:'A stranger shares 3 food (no room)'});}}
   if(L.wp){const id=L.fixed&&!G.weapons.includes(L.fixed)?L.fixed:pickWeapon(G.town.tier,G.weapons);if(id){addWeapon(id);items.push({ic:'wp',s:'Weapon: '+wLabel(id)});}else{G.ammo+=20;items.push({ic:'ammo',s:'+20 ammo (no new guns here)'});}}
@@ -47,7 +47,7 @@ function searchOne(i){
   if(L.round){G.rs[L.round.k]+=L.round.n;items.push({ic:'ammo',s:L.round.n+' '+ROUNDS[L.round.k].n.toLowerCase()+' rounds'});}
   for(const x of L.xs){G.xs[x.k]+=x.n;items.push({ic:'wp',s:x.n+' '+XNAME[x.k].toLowerCase()});}
   if(L.kit){G.kits[L.kit]++;items.push({ic:'wp',s:'Kit: '+KITS[L.kit].n});}
-  if(L.relic){offerBoon(1);items.push({ic:'relic',s:'A relic lies in the vault'});}
+  if(L.relic){offerBoon(1);items.push({ic:'relic',s:'Gear in the vault'});}
   G.found+=items.length;addLog(BT[b.type].n+': '+(items.length?items.map(x=>x.s).join(', '):'nothing.'));
   return items;
 }
@@ -60,8 +60,7 @@ function upkeep(){
   else{
     if(food>=1){food--;G.hunger=0;}else G.hunger++;
     const leave=[];G.crew.forEach((c,i)=>{const n=eatsToday(c,day);if(!n)return;if(food>=n)food-=n;else leave.push(i);});
-    if(hasR('mule')&&G.crew.length>=5&&food>=1)food--;
-    const ate=G.food-food;G.food=food;lines.push({ic:'food',s:'The group ate '+ate+' food. '+G.food+' left.'});
+        const ate=G.food-food;G.food=food;lines.push({ic:'food',s:'The group ate '+ate+' food. '+G.food+' left.'});
     if(leave.length){const names=leave.map(i=>G.crew[i].n);removeCrew(leave);G.deserted+=names.length;lines.push({ic:'surv',s:'No food for '+names.join(' and ')+'. They left.',bad:1});addMorale(-10);}
     if(G.hunger>0){lines.push({ic:'food',s:G.hunger>=3?'You collapse from hunger.':'You went hungry ('+G.hunger+' of 3). Half the hours today.',bad:1});addMorale(-6);}
   }
@@ -114,7 +113,7 @@ function renderDay(){
   else T('Food lasts '+fd+' day'+(fd===1?'':'s'),px+10,285,10,'#a89a7e','left','normal');
   T('Noise',px+10,300,10,'#a89a7e','left','normal');for(let i=0;i<3;i++){ctx.fillStyle=i<G.noise?'#c8583c':'rgba(255,255,255,.12)';ctx.fillRect(px+44+i*9,294,7,11);}
   {const ms=moraleState();T(MORALE[ms]+' morale',px+panelW-10,300,10,ms===2?CREAM:ms===1?'#d8a04a':'#d06a50','right','normal');}
-  G.relics.forEach((id,k)=>{const rx=px+10+k*29,ry=313;plate(rx,ry,25,25);T(RELICS[id].n[0],rx+12.5,ry+13.5,13,RELICS[id].curse?'#d8a050':CREAM,'center','stencil');btns.push({x:rx,y:ry,w:25,h:25,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
+  G.relics.forEach((id,k)=>{const rx=px+10+k*29,ry=313;plate(rx,ry,25,25);T(RELICS[id].s,rx+12.5,ry+13.5,10.5,CREAM,'center','stencil');btns.push({x:rx,y:ry,w:25,h:25,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
   btn(px+8,VH-58,panelW-16,48,'Go to next night',pressGo,{line:C.amber,sz:16,sub:plan.length?'carry out the plan':'rest until dark',dis:!!G.ui});
   if(!G.ui&&!tk.length&&!G.repairH&&t.bs.some(b=>!b.searched)&&stateT<8){paper(mx+mw/2-160,VH-40,320,26);T('Tap buildings to tick them for searching',mx+mw/2,VH-26,11.5,INK.txt,'center','normal');}
   if(G.flash&&G.flash.t>0){paper(mx+mw/2-210,VH-46,420,32,'#e2c9b0');T(fitText(G.flash.s,400,12,'normal'),mx+mw/2,VH-29,12,INK.red,'center','normal');}
@@ -135,19 +134,18 @@ function renderEvent(u){
 }
 function renderBoon(u){
   const w=590,h=262,m=modalCard(w,h),cw=(w-60)/3;
-  TS('A RELIC',m.x+w/2,m.y+26,20,INK.txt,'center');T('Choose one to carry. It stays with you for the rest of the run.',m.x+w/2,m.y+48,11,INK.dim,'center','normal');
+  TS('GEAR FOUND',m.x+w/2,m.y+26,20,INK.txt,'center');T('Choose one piece of kit. It is yours for the rest of the run.',m.x+w/2,m.y+48,11,INK.dim,'center','normal');
   u.opts.forEach((id,i)=>{const R=RELICS[id],x=m.x+20+i*(cw+10),y=m.y+64;
     ctx.fillStyle='rgba(70,48,24,.1)';ctx.fillRect(x,y,cw,128);ctx.strokeStyle='rgba(60,40,20,.4)';ctx.lineWidth=1;ctx.strokeRect(x,y,cw,128);
-    T(fitText(R.n,cw-12,14,'marker'),x+cw/2,y+17,14,R.curse?INK.red:INK.txt,'center','marker');
+    T(fitText(R.n,cw-12,14,'marker'),x+cw/2,y+17,14,INK.txt,'center','marker');
     wrap(R.d,cw-18,10.5,'normal').slice(0,4).forEach((l,k)=>T(l,x+cw/2,y+40+k*13,10.5,INK.txt,'center','normal'));
-    if(R.c)wrap('Cost: '+R.c,cw-18,10,'normal').slice(0,2).forEach((l,k)=>T(l,x+cw/2,y+100+k*12,10,INK.red,'center','normal'));
     btn(x+10,y+134,cw-20,34,'Take it',()=>takeRelic(id),{sz:13,line:C.amber});});
   btn(m.x+w-92,m.y+8,78,28,'Skip',()=>{G.ui=null;},{sz:12,kind:'tag'});
 }
 function renderRelics(){
-  const n=G.relics.length,h=96+Math.max(1,n)*34,m=modalCard(430,h);TS('RELICS',m.x+215,m.y+28,20,INK.txt,'center');
-  if(!n)T('You carry none yet. Bunkers, depots, bosses and traders hold them.',m.x+215,m.y+64,11,INK.dim,'center','normal');
-  G.relics.forEach((id,k)=>{const R=RELICS[id],y=m.y+60+k*34;T(R.n,m.x+24,y,13,R.curse?INK.red:INK.txt,'left','marker');T(fitText(R.d+(R.c?'  ['+R.c+']':''),380,10.5,'normal'),m.x+24,y+15,10.5,INK.dim,'left','normal');});
+  const n=G.relics.length,h=96+Math.max(1,n)*34,m=modalCard(430,h);TS('GEAR',m.x+215,m.y+28,20,INK.txt,'center');
+  if(!n)T('Nothing yet. Bunkers, depots, bosses and traders hold gear.',m.x+215,m.y+64,11,INK.dim,'center','normal');
+  G.relics.forEach((id,k)=>{const R=RELICS[id],y=m.y+60+k*34;T(R.n,m.x+24,y,13,INK.txt,'left','marker');T(fitText(R.d+(R.c?'  ['+R.c+']':''),380,10.5,'normal'),m.x+24,y+15,10.5,INK.dim,'left','normal');});
   btn(m.x+155,m.y+h-50,120,38,'Close',()=>{G.ui=null;},{sz:14,kind:'tag'});
 }
 function renderModal(){

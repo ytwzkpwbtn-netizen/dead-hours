@@ -74,7 +74,7 @@ function renderWorld(){
   PAPER=false;
   btn(g.mx+10,g.my+g.mh-40,96,32,'Back',()=>{setState('day');},{sz:13,kind:'tag'});
 }
-function nodeTagsVisible(n){if(G.visited.includes(n.id)||n.id===G.at)return true;const here=G.world.nodes[G.at];return n.layer>here.layer&&n.layer-here.layer<=sight();}
+function nodeTagsVisible(n){if(G.visited.includes(n.id)||n.id===G.at||(G.revealed||[]).includes(n.id))return true;const here=G.world.nodes[G.at];return n.layer>here.layer&&n.layer-here.layer<=sight();}
 function doTravel(e){
   if(!routeOk(e))return;const days=roadDays(e),cost=travelCost(days),from=G.town.n,node=G.world.nodes[e.b],lines=[];
   if(e.type==='washed'){if(G.mats>=e.clear){G.mats-=e.clear;lines.push('Cleared the washed-out road with '+e.clear+' materials.');}else lines.push('You could not clear the washed-out road. It cost a day.');}
@@ -82,7 +82,7 @@ function doTravel(e){
   const prefab=G.kits.prefab>0;G.town=makeTown(node);G.bar=prefab?G.town.barMax:Math.round(G.town.barMax*rnd(.45,.7));if(prefab){G.kits.prefab--;}
   G.placed=[];G.tick=[];G.repairH=0;G.hunger=0;G.sel=null;G.phase='day';G.forts=[];G.fortPlan=[];G.lostHours=0;MAPCACHE=null;
   G.log=['Arrived in '+node.name+' after '+days+' day'+(days>1?'s':'')+' on the road.'];
-  G.evq=[];queueRoadEvents(e.type,days);if(node.tags.includes('market'))G.evq.push('trader');if(node.tags.includes('haven'))G.evq.push('recruit');
+  G.evq=[];queueRoadEvents(e.type,days);queueTownEvent();if(node.tags.includes('market'))G.evq.push('trader');if(node.tags.includes('haven'))G.evq.push('recruit');
   lines.unshift(days+' day'+(days>1?'s':'')+' on the '+ROADS[e.type].n.toLowerCase()+' from '+from+'.','The group ate '+cost+' food on the way.');
   lines.push('Shelter: '+INT[node.inside].where+'.',prefab?'The prefab barricade goes up: '+G.bar+' / '+G.town.barMax+'.':'The barricade is only half built: '+G.bar+' / '+G.town.barMax+'.');
   if(node.boss&&!node.final)lines.push('A boss lair is here: '+BOSS_OF[node.boss].n+'.');

@@ -73,3 +73,13 @@ New modules: `extra.js` (data tables: ROADS, TAGS, CLASSES, RELICS, PARTS, ROUND
 - **Night:** `N.boss`/`bossLogic`, elite affixes in `applyAffix`, fires, turret, fence, wire, second line, Rosary, tower.
 - **Tests:** `tests/logic.js` (90 checks), `tests/nights.js` (isolated boss nights), `tests/sim.js` (full runs; `lossnights` arg lists lost nights). Save key `deadhours_v6`.
 - **Balance (bot, 40 runs):** ~48% at skill .5, ~35% at .7 (bot aims poorly with new weapons, so .7 is under-reported); final-night wins ~68%.
+
+
+## v0.9.1 changes
+- Class abilities are fully automatic (no tap, no HUD buttons). They need Steady morale and fire when `AUTO_WHEN[cls]` holds for 2.5 s.
+- Sentry turret, generator and electric fence removed. Floodlight is a plain battery-lamp upgrade. Only the prefab barricade kit remains.
+- Relics are now gear (ids unchanged, names grounded: goggles, binoculars, toolbox, kevlar vests...). No curses; none make nights bigger.
+- Weapon condition falls slowly (auto .02/shot, semi .14, melee .2) and only costs up to 15% damage. No jams, no breaking. Gun cleaning kit halves wear.
+- 24 new events (41 total). Road, town-arrival (`queueTownEvent`) and dawn pools; seen events are weighted down (`G.evSeen`). `revealAhead()` backs the map and gossip events.
+- Roads capped at 4 days; the first road out of the start town can never be a back road or washed-out.
+- Start food 10, ammo 80. Bot (60 runs): 53% at skill .5, 60% at .7.

@@ -23,7 +23,7 @@ function planDay(G){
 }
 function rdays(G,e){return e.days+(e.type==='washed'&&G.mats<e.clear?1:0);}
 function routeScore(G,e){const n=G.world.nodes[e.b],weak=G.crew.length<3||G.ammo<150;let s=rdays(G,e)+shortest(G,e.b);
-  if(n.tags.includes('quarantine')&&weak)s+=5;if(n.boss&&!n.final&&weak)s+=5;if(n.tags.includes('haven'))s-=1.5;if(n.tags.includes('market')&&G.food<needFood(G)+8)s-=1;
+  if(n.tags.includes('quarantine')&&weak)s+=6;if(n.boss&&!n.final)s+=weak||G.crew.length<3?10:-.5;if(n.tags.includes('haven'))s-=1.5;if(n.tags.includes('market')&&G.food<needFood(G)+8)s-=1;
   if(n.tags.includes('hospital')&&G.crew.some(c=>c.wound))s-=1;if(n.tags.includes('depot')&&!weak)s-=1;return s;}
 function shouldTravel(G){
   if(!dh.canTravel())return null;const T=G.town,here=G.at;
@@ -58,7 +58,6 @@ function tidyGear(G){
   for(const id of G.weapons){const c=G.cond[id]===undefined?100:G.cond[id];if(c<45&&(G.mats>=6||dh.hasCls?false:false))dh.overhaul(id);}
   for(const id of G.weapons)if((G.cond[id]===undefined?100:G.cond[id])<45&&G.mats>=8)dh.overhaul(id);
   const rk=['ap','hp','inc'].find(k=>G.rs[k]>=12);if(rk&&main&&!dh.WEAPONS[main].inf&&!dh.WEAPONS[main].res&&!dh.WEAPONS[main].aoe)G.wround[main]=rk;
-  if(G.kits.turret>0)G.deploy='turret';else if(G.kits.fence>0&&G.kits.gen>0)G.deploy='fence';
 }
 function planForts(G){
   if(G.mats>=30)for(const k of['wire','spikes','second','gate']){if(G.forts.length+G.fortPlan.length>=3)break;if(!G.forts.includes(k)&&!G.fortPlan.includes(k)&&dh.FORTS[k].h<=dh.freeHours()&&G.mats-G.repairH-G.fortPlan.reduce((a,x)=>a+dh.FORTS[x].m,0)>=dh.FORTS[k].m+12)dh.toggleFort(k);}

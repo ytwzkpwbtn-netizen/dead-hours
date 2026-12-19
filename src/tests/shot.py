@@ -10,7 +10,7 @@ SETUP="""(()=>{const G=__dh.G;G.weapons.push('revolver','shotgun','uzi','rifle',
               {n:'Dex',cls:'soldier',xp:4,lv:2,ups:['dmg'],wound:2,sk:2,jk:3,pn:2,hair:'#1b1b1b',cap:'#3a4452',perks:['quick']},
               {n:'Ines',cls:'trapper',xp:0,lv:1,ups:[],wound:0,sk:3,jk:4,pn:3,hair:'#2b2118',lh:true,perks:['frugal']});
   G.traps={bear:3,mine:2,gas:4,wire:2};G.food=23;G.mats=34;G.ammo=148;G.xs.molotov=4;G.xs.fuel=30;G.xs.bolt=14;G.parts.push('scope','extmag','suppressor','foregrip');G.rs.ap=18;G.rs.hp=10;G.cond.ak=62;G.cond.shotgun=22;G.pfx.ak='tuned';G.pfx.lever='rusty';
-  G.relics=['hunter','stim','rosary'];G.noise=2;G.morale=72;G.kits.turret=1;G.kits.gen=1;G.prepDone=false;})()"""
+  G.relics=['hunter','stim','rosary','hound'];G.noise=2;G.morale=72;G.kits.prefab=1;G.prepDone=false;})()"""
 CROWD="""(()=>{const n=__dh.N;n.banner=0;n.sched=[];for(let i=0;i<20;i++){n.sched.push(n.t+.01);}})()"""
 SPREAD="""(()=>{const n=__dh.N;n.zs.forEach((z,i)=>{z.x=40+((i*53)%Math.max(60,__dh.bxAt(z.y)-60));});})()"""
 AIM="(()=>{const n=__dh.N;if(!n||!n.zs.length)return;const z=n.zs.reduce((b,q)=>q.x>b.x?q:b,n.zs[0]);const h=__dh.zHead(z);__dh.setBot({ax:h[0],ay:h[1],fire:true,tap:true});})()"
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     ev("(()=>{const b=document;})()");
     ev("__dh.PG.bench=false;__dh.PG.target=1");pg.wait_for_timeout(900)
     ev("__dh.placeTrap('bear',300,300);__dh.placeTrap('mine',380,340);__dh.placeTrap('gas',260,200);__dh.placeTrap('wire',430,250)");pg.wait_for_timeout(300);s('11_traps')
-    ev("__dh.G.forts=['wire','spikes','tower'];__dh.G.deploy='turret';__dh.startNight()");pg.wait_for_timeout(800);s('12_night_banner')
+    ev("__dh.G.forts=['wire','spikes','tower'];__dh.startNight()");pg.wait_for_timeout(800);s('12_night_banner')
     ev(CROWD);pg.wait_for_timeout(500);ev(SPREAD);ev(MIX);pg.wait_for_timeout(2200);ev(AIM);pg.wait_for_timeout(300);s('13_night_mixed')
     pg.wait_for_timeout(600);ev(AIM);pg.wait_for_timeout(250);s('14_night2')
     ev("__dh.setBot(null);__dh.N.zs.forEach(z=>z.dead=true);__dh.N.zs.length=0;__dh.N.sched.length=0;__dh.N.spawned=__dh.N.total");pg.wait_for_timeout(800);s('15_dawn')

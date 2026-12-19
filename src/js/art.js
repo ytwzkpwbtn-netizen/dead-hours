@@ -275,11 +275,8 @@ function drawPiece(p,frac){
   ctx.restore();
 }
 
-function drawTurret(x,y,tm){ctx.save();ctx.translate(x,y);ell(0,0,12,3,0,'rgba(0,0,0,.4)');ctx.strokeStyle='#2a2c2c';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(0,-14);ctx.lineTo(8,0);ctx.moveTo(0,-14);ctx.lineTo(0,2);ctx.stroke();
-  poly([[-7,-20],[5,-21],[7,-13],[-6,-12]],'#4a4e46',EDGE);ctx.fillStyle='#22262a';ctx.fillRect(-26,-18,22,3.4);ctx.fillStyle='#d8a040';ctx.fillRect(-27,-18.6,3,4.6);ctx.fillStyle=Math.sin(tm*8)>0?'#c8402e':'#5a2a22';ctx.fillRect(2,-19,2.4,2.4);ctx.restore();}
 function drawFortLines(){
   const a=[bxAt(LANE_T-10)-18,LANE_T-10],b=[bxAt(LANE_B+10)-18,LANE_B+10];ctx.save();
   if(N.forts.includes('wire')){ctx.strokeStyle='rgba(190,190,180,.85)';ctx.lineWidth=1.1;ctx.beginPath();for(let i=0;i<=26;i++){const f=i/26,x=a[0]+(b[0]-a[0])*f+(i%2?4:-4),y=a[1]+(b[1]-a[1])*f;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
     ctx.strokeStyle='rgba(150,150,140,.8)';ctx.beginPath();for(let i=0;i<26;i++){const f=(i+.5)/26,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;ctx.moveTo(x-3,y-2);ctx.lineTo(x+3,y+2);ctx.moveTo(x-3,y+2);ctx.lineTo(x+3,y-2);}ctx.stroke();}
-  if(N.fence){const t=performance.now()/90;ctx.strokeStyle='rgba(120,190,255,'+(.5+.3*Math.sin(t))+')';ctx.lineWidth=1.6;ctx.beginPath();for(let i=0;i<=30;i++){const f=i/30,x=a[0]+(b[0]-a[0])*f+4+Math.sin(t+i)*2,y=a[1]+(b[1]-a[1])*f+Math.cos(t*1.3+i*2)*2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
   ctx.restore();}

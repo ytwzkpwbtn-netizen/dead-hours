@@ -221,9 +221,9 @@ function tryWorld(fixed){
   return{nodes,edges};
 }
 function decorateWorld(nodes,edges){
-  for(const e of edges){const la=nodes[e.a].layer,ks=Object.keys(ROADS).filter(k=>k!=='checkpoint'||la>=1),ws=ks.map(k=>ROADS[k].w);let r=Math.random()*ws.reduce((a,b)=>a+b),pk=ks[0];
+  for(const e of edges){const la=nodes[e.a].layer,ks=Object.keys(ROADS).filter(k=>(k!=='checkpoint'||la>=1)&&(la>0||(k!=='back'&&k!=='washed'))),ws=ks.map(k=>ROADS[k].w);let r=Math.random()*ws.reduce((a,b)=>a+b),pk=ks[0];
     for(let i=0;i<ks.length;i++){r-=ws[i];if(r<=0){pk=ks[i];break;}}
-    e.type=pk;e.days=clamp(e.days+ROADS[pk].dd,1,5);if(pk==='washed')e.clear=ri(4,8);}
+    e.type=pk;e.days=clamp(e.days+ROADS[pk].dd,1,4);if(pk==='washed')e.clear=ri(4,8);}
   let havens=0;
   for(const n of nodes){n.tags=[];n.boss=null;if(n.layer===0||n.final)continue;
     const cand=['market','bunker','hospital'];if(n.layer>=2)cand.push('quarantine','depot');if(n.layer<=4&&havens<2)cand.push('haven');
@@ -251,7 +251,7 @@ const XLOOT={gun:{part:.35,round:.3,xs:[['bolt',.25,4,8],['flare',.15,1,3],['gre
   army:{part:.45,round:.4,xs:[['grenade',.3,2,4],['flare',.2,1,3],['fuel',.25,3,6],['pipe',.15,1,2]]},gas:{xs:[['fuel',.55,3,8]]},hardware:{part:.12,xs:[['molotov',.15,1,2]]},house:{part:.04},apt:{part:.05},farm:{xs:[['bolt',.12,3,6]]}};
 function mergeLoot(a,b){a.food+=b.food;a.mats+=b.mats;a.ammo+=b.ammo;a.surv=a.surv||b.surv;a.wp=a.wp||b.wp;a.trap=a.trap||b.trap;a.parts=a.parts.concat(b.parts);a.xs=a.xs.concat(b.xs);a.round=a.round||b.round;a.kit=a.kit||b.kit;return a;}
 function rollLoot(t,tier){const d=BT[t],L={food:0,mats:0,ammo:0,surv:false,wp:false,trap:null,parts:[],xs:[],round:null};
-  const xd=XLOOT[t]||{};if(Math.random()<(KITLOOT[t]||0))L.kit=pick(['turret','gen','fence','prefab']);if(Math.random()<(xd.part||0))L.parts.push(pick(Object.keys(PARTS)));if(Math.random()<(xd.round||0))L.round={k:pick(['hp','ap','inc','slug']),n:ri(8,20)};
+  const xd=XLOOT[t]||{};if(Math.random()<(KITLOOT[t]||0))L.kit='prefab';if(Math.random()<(xd.part||0))L.parts.push(pick(Object.keys(PARTS)));if(Math.random()<(xd.round||0))L.round={k:pick(['hp','ap','inc','slug']),n:ri(8,20)};
   for(const x of xd.xs||[])if(Math.random()<x[1])L.xs.push({k:x[0],n:ri(x[2],x[3])});
   const amt=(s,k)=>s&&Math.random()<s[0]?Math.max(1,Math.round(ri(s[1],s[2])*k)):0;
   L.food=amt(d.food,1+.08*(tier-1));L.mats=amt(d.mats,1+.08*(tier-1));L.ammo=amt(d.ammo,1+.08*(tier-1));
@@ -287,9 +287,9 @@ function totalHours(t){return t.bs.reduce((a,b)=>a+b.hours,0);}
 function newRun(){
   const world=makeWorld(),start=world.nodes[0],town=makeTown(start);
   return{alive:true,day:1,world,at:start.id,visited:[start.id],town,bar:Math.round(town.barMax*.7),
-    food:8,mats:12,ammo:60,crew:[],weapons:['pistol'],seenW:['pistol'],load:{you:[null,null],crew:{}},
+    food:10,mats:12,ammo:80,crew:[],weapons:['pistol'],seenW:['pistol'],load:{you:[null,null],crew:{}},
     traps:{bear:0,mine:0,gas:0,wire:0},placed:[],tick:[],repairH:0,hunger:0,phase:'day',newW:[],
-    noise:0,morale:70,relics:[],parts:[],att:{},cond:{},pfx:{},wround:{},rs:{hp:0,ap:0,inc:0,slug:0},xs:{bolt:0,flare:0,grenade:0,fuel:0,molotov:0,pipe:0},kits:{prefab:0,gen:0,turret:0,fence:0},deploy:null,forts:[],fortPlan:[],evq:[],pendingBoon:0,lostHours:0,arrive:null,lvq:[],
+    noise:0,morale:70,relics:[],evSeen:{},revealed:[],parts:[],att:{},cond:{},pfx:{},wround:{},rs:{hp:0,ap:0,inc:0,slug:0},xs:{bolt:0,flare:0,grenade:0,fuel:0,molotov:0,pipe:0},kits:{prefab:0,gen:0,turret:0,fence:0},deploy:null,forts:[],fortPlan:[],evq:[],pendingBoon:0,lostHours:0,arrive:null,lvq:[],
     kills:0,nightsWon:0,found:0,lost:0,rescued:0,deserted:0,log:['Day 1. The helicopter is wreckage. Make it to Harbor City before the boats leave.'],ui:null};
 }
 function addLog(s){G.log.push(s);while(G.log.length>6)G.log.shift();}
@@ -307,9 +307,9 @@ function sight(){return 1+(hasR('hound')?1:0)+(clsCount('scout')?1:0);}
 function roadDays(e){return e.days+(e.type==='washed'&&G.mats<e.clear?1:0);}
 function partySize(){return 1+G.crew.length;}
 function eatsToday(c,day){const fr=c.perks&&c.perks.includes('frugal')&&day%2===0;return fr?0:(c.perks&&c.perks.includes('glutton')?2:1);}
-function eatersOn(day){if(hasR('rations')&&day%3===0)return 0;let n=1;for(const c of G.crew)n+=eatsToday(c,day);if(hasR('mule')&&G.crew.length>=5)n++;return n;}
+function eatersOn(day){if(hasR('rations')&&day%3===0)return 0;let n=1;for(const c of G.crew)n+=eatsToday(c,day);return n;}
 function travelCost(days){let f=0;for(let d=1;d<=days;d++)f+=eatersOn(G.day+d);return f;}
-function dayHours(){let h=BASE_HOURS+(hasR('stim')?2:0);for(const c of G.crew)h+=(c.wound?CREW_HOURS/2:CREW_HOURS)+(c.perks&&c.perks.includes('tireless')?1:0);h=Math.floor(h)-(G.lostHours||0);if(G.hunger>0)h=Math.floor(h/2);return Math.max(1,h);}
+function dayHours(){let h=BASE_HOURS+(hasR('stim')?1:0);for(const c of G.crew)h+=(c.wound?CREW_HOURS/2:CREW_HOURS)+(c.perks&&c.perks.includes('tireless')?1:0);h=Math.floor(h)-(G.lostHours||0);if(G.hunger>0)h=Math.floor(h/2);return Math.max(1,h);}
 function tickedHours(){return(G.tick||[]).reduce((a,i)=>a+G.town.bs[i].hours,0);}
 function planHours(){return(G.repairH||0)+(G.fortPlan||[]).reduce((a,k)=>a+FORTS[k].h,0);}
 function freeHours(){return G.phase==='prep'?0:dayHours()-tickedHours()-planHours();}
@@ -327,7 +327,7 @@ function makeSurvivor(cls){
 function removeCrew(ixs){const keep=[],load={};G.crew.forEach((c,i)=>{if(!ixs.includes(i)){load[keep.length]=G.load.crew[i]||null;keep.push(c);}});G.crew=keep;G.load.crew=load;}
 
 /* ---------- loadout: the player has two slots, each survivor one. Empty = pistol sidearm ---------- */
-function wScoreYou(id){const w=WEAPONS[id];const cyc=w.mag/w.rate+w.rel,dps=(w.mag*(w.aoe?250:w.dmg)*w.pel)/cyc*(w.pierce>1?1.3:1);return w.melee?dps*.5:dps;}
+function wScoreYou(id){const w=WEAPONS[id];const cyc=w.mag/w.rate+w.rel,dps=(w.mag*(w.aoe?250:w.dmg)*w.pel)/cyc*(w.pierce>1?1.3:1);return w.melee?dps*.28:dps;}
 function wScoreCrew(id){const w=WEAPONS[id];return w.aoe?260:w.dmg*w.pel*(w.pierce>1?1.3:1);}
 function canHold(id,k){return id==='pistol'||k==='you'||WEAPONS[id].give;}
 function holderOf(id){if(G.load.you[0]===id)return{k:'you',i:0};if(G.load.you[1]===id)return{k:'you',i:1};for(const k in G.load.crew)if(G.load.crew[k]===id)return{k:'crew',i:+k};return null;}
@@ -352,7 +352,7 @@ function validateLoad(){
 function stockShots(id){const w=WEAPONS[id];if(w.inf)return 999;const k=w.res||'ammo',have=k==='ammo'?G.ammo:k==='mats'?G.mats:G.xs[k];return have/Math.max(.05,costOf(id));}
 function availOf(id){const w=WEAPONS[id];return w.inf?1.1:clamp(stockShots(id)/(w.res?25:40),.04,1);}
 function autoLoadout(){
-  const have=G.weapons.filter(id=>id!=='pistol'&&(G.cond[id]===undefined||G.cond[id]>0)),ys=id=>wScoreYou(id)*availOf(id)*(G.cond[id]!==undefined&&G.cond[id]<30?.7:1);
+  const have=G.weapons.filter(id=>id!=='pistol'&&(G.cond[id]===undefined||G.cond[id]>0)),ys=id=>wScoreYou(id)*availOf(id)*1;
   const sorted=have.slice().sort((a,b)=>ys(b)-ys(a)),main=sorted[0]||null;
   const second=sorted.filter(id=>id!==main).sort((a,b)=>{const m=main&&WEAPONS[main];const ra=m&&WEAPONS[a].auto!==m.auto?1.35:1,rb=m&&WEAPONS[b].auto!==m.auto?1.35:1;return ys(b)*rb-ys(a)*ra;})[0]||null;
   G.load.you=[main,second];
@@ -637,13 +637,10 @@ function drawPiece(p,frac){
   ctx.restore();
 }
 
-function drawTurret(x,y,tm){ctx.save();ctx.translate(x,y);ell(0,0,12,3,0,'rgba(0,0,0,.4)');ctx.strokeStyle='#2a2c2c';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(0,-14);ctx.lineTo(8,0);ctx.moveTo(0,-14);ctx.lineTo(0,2);ctx.stroke();
-  poly([[-7,-20],[5,-21],[7,-13],[-6,-12]],'#4a4e46',EDGE);ctx.fillStyle='#22262a';ctx.fillRect(-26,-18,22,3.4);ctx.fillStyle='#d8a040';ctx.fillRect(-27,-18.6,3,4.6);ctx.fillStyle=Math.sin(tm*8)>0?'#c8402e':'#5a2a22';ctx.fillRect(2,-19,2.4,2.4);ctx.restore();}
 function drawFortLines(){
   const a=[bxAt(LANE_T-10)-18,LANE_T-10],b=[bxAt(LANE_B+10)-18,LANE_B+10];ctx.save();
   if(N.forts.includes('wire')){ctx.strokeStyle='rgba(190,190,180,.85)';ctx.lineWidth=1.1;ctx.beginPath();for(let i=0;i<=26;i++){const f=i/26,x=a[0]+(b[0]-a[0])*f+(i%2?4:-4),y=a[1]+(b[1]-a[1])*f;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
     ctx.strokeStyle='rgba(150,150,140,.8)';ctx.beginPath();for(let i=0;i<26;i++){const f=(i+.5)/26,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;ctx.moveTo(x-3,y-2);ctx.lineTo(x+3,y+2);ctx.moveTo(x-3,y+2);ctx.lineTo(x+3,y-2);}ctx.stroke();}
-  if(N.fence){const t=performance.now()/90;ctx.strokeStyle='rgba(120,190,255,'+(.5+.3*Math.sin(t))+')';ctx.lineWidth=1.6;ctx.beginPath();for(let i=0;i<=30;i++){const f=i/30,x=a[0]+(b[0]-a[0])*f+4+Math.sin(t+i)*2,y=a[1]+(b[1]-a[1])*f+Math.cos(t*1.3+i*2)*2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
   ctx.restore();}
 
 /* ---------- rustic UI kit: nailed boards, scrap metal, taped paper, stencil, typewriter and marker ---------- */
@@ -1265,7 +1262,7 @@ function renderWorld(){
   PAPER=false;
   btn(g.mx+10,g.my+g.mh-40,96,32,'Back',()=>{setState('day');},{sz:13,kind:'tag'});
 }
-function nodeTagsVisible(n){if(G.visited.includes(n.id)||n.id===G.at)return true;const here=G.world.nodes[G.at];return n.layer>here.layer&&n.layer-here.layer<=sight();}
+function nodeTagsVisible(n){if(G.visited.includes(n.id)||n.id===G.at||(G.revealed||[]).includes(n.id))return true;const here=G.world.nodes[G.at];return n.layer>here.layer&&n.layer-here.layer<=sight();}
 function doTravel(e){
   if(!routeOk(e))return;const days=roadDays(e),cost=travelCost(days),from=G.town.n,node=G.world.nodes[e.b],lines=[];
   if(e.type==='washed'){if(G.mats>=e.clear){G.mats-=e.clear;lines.push('Cleared the washed-out road with '+e.clear+' materials.');}else lines.push('You could not clear the washed-out road. It cost a day.');}
@@ -1273,7 +1270,7 @@ function doTravel(e){
   const prefab=G.kits.prefab>0;G.town=makeTown(node);G.bar=prefab?G.town.barMax:Math.round(G.town.barMax*rnd(.45,.7));if(prefab){G.kits.prefab--;}
   G.placed=[];G.tick=[];G.repairH=0;G.hunger=0;G.sel=null;G.phase='day';G.forts=[];G.fortPlan=[];G.lostHours=0;MAPCACHE=null;
   G.log=['Arrived in '+node.name+' after '+days+' day'+(days>1?'s':'')+' on the road.'];
-  G.evq=[];queueRoadEvents(e.type,days);if(node.tags.includes('market'))G.evq.push('trader');if(node.tags.includes('haven'))G.evq.push('recruit');
+  G.evq=[];queueRoadEvents(e.type,days);queueTownEvent();if(node.tags.includes('market'))G.evq.push('trader');if(node.tags.includes('haven'))G.evq.push('recruit');
   lines.unshift(days+' day'+(days>1?'s':'')+' on the '+ROADS[e.type].n.toLowerCase()+' from '+from+'.','The group ate '+cost+' food on the way.');
   lines.push('Shelter: '+INT[node.inside].where+'.',prefab?'The prefab barricade goes up: '+G.bar+' / '+G.town.barMax+'.':'The barricade is only half built: '+G.bar+' / '+G.town.barMax+'.');
   if(node.boss&&!node.final)lines.push('A boss lair is here: '+BOSS_OF[node.boss].n+'.');
@@ -1282,11 +1279,11 @@ function doTravel(e){
 
 /* ---------- roguelike layer: data tables (roads, tags, classes, relics, parts, rounds, recipes, fortifications, threats) ---------- */
 const ROADS={
-  highway:   {n:'Highway',    s:'HWY',dd:-1,w:3,ev:{ambush:3,wreck:3,toll:2,radio:1,cold:1},d:'Fast, thick with dead'},
-  back:      {n:'Back road',  s:'BCK',dd:1, w:3,ev:{stranger:3,family:2,cold:1,wreck:1,fever:1},d:'Slow and quiet'},
-  checkpoint:{n:'Checkpoint', s:'CHK',dd:0, w:2,ev:{checkpoint:6,ambush:1},d:'An army roadblock'},
-  trade:     {n:'Trade route',s:'TRD',dd:0, w:2,ev:{trader:6,toll:1},d:'A trader meets you'},
-  washed:    {n:'Washed-out', s:'WSH',dd:-1,w:1.5,ev:{cold:2,wreck:2,stranger:1},d:'Needs materials to clear'},
+  highway:   {n:'Highway',    s:'HWY',dd:-1,w:3,ev:{ambush:3,wreck:2,toll:2,radio:1,cold:1,convoy:2,horde:2,tanker:1,storm:1,gunlocker:1,trapped:1},d:'Fast, thick with dead'},
+  back:      {n:'Back road',  s:'BCK',dd:1, w:3,ev:{stranger:3,family:2,cold:1,wreck:1,fever:1,camp:2,dog:2,orchard:2,deer:2,campfire:2,storm:1,pharmacy:1,tripwire:1,medic:1},d:'Slow and quiet'},
+  checkpoint:{n:'Checkpoint', s:'CHK',dd:0, w:2,ev:{checkpoint:6,ambush:1,deserter:2,convoy:1},d:'An army roadblock'},
+  trade:     {n:'Trade route',s:'TRD',dd:0, w:2,ev:{trader:6,toll:1,medic:1,deserter:1,campfire:1},d:'A trader meets you'},
+  washed:    {n:'Washed-out', s:'WSH',dd:-1,w:1.5,ev:{cold:2,wreck:2,stranger:1,bridge:3,storm:2,tripwire:1,camp:1},d:'Needs materials to clear'},
 };
 const TAGS={
   market:    {n:'Market',    l:'M',d:'A trader sets up in town'},
@@ -1294,7 +1291,7 @@ const TAGS={
   haven:     {n:'Safe haven',l:'S',d:'A quiet night, recruits for hire'},
   depot:     {n:'Depot',     l:'D',d:'A guarded army cache'},
   hospital:  {n:'Hospital',  l:'+',d:'Heals wounds overnight'},
-  bunker:    {n:'Bunker',    l:'B',d:'A locked vault holding a relic'},
+  bunker:    {n:'Bunker',    l:'B',d:'A locked vault holding gear'},
   lair:      {n:'Lair',      l:'!',d:'A boss waits here'},
 };
 const BASE_DANG=[1,1,2,2,3,3];
@@ -1313,23 +1310,23 @@ const CLASSES={
 };
 const CLASS_UP=['Hits harder (+10% damage)','Ability can be used twice a night'];
 
-/* ---------- relics ---------- */
+/* ---------- gear: found equipment that upgrades the group for the rest of the run (ids kept from the old relic table) ---------- */
 const RELICS={
-  hunter:   {n:'Hunter\'s eye',   d:'Headshot damage +25%',                    c:''},
-  tags:     {n:'Dog tags',        d:'Survivors level up twice as fast',         c:''},
-  rations:  {n:'Iron rations',    d:'Nobody eats every third day',              c:''},
-  hound:    {n:'Bloodhound',      d:'Town tags are visible one step further',   c:''},
-  smith:    {n:'Gunsmith\'s kit', d:'Guns never jam; overhauls are free',       c:''},
-  rosary:   {n:'Rosary',          d:'Once, a falling barricade holds at 20 HP', c:'One use'},
-  powder:   {n:'Black powder',    d:'Traps do 50% more damage; mines chain',    c:''},
-  lastr:    {n:'Last round',      d:'When a survivor falls, the rest fire a volley', c:''},
-  spare:    {n:'Spare parts',     d:'Every repair hour adds 3 more HP',         c:''},
-  stim:     {n:'Stimulants',      d:'+2 hours every day',                       c:'+1 Noise every night',curse:1},
-  bell:     {n:'Rusty bell',      d:'An extra loot roll in every building',     c:'Nights are 20% bigger',curse:1},
-  mule:     {n:'Pack mule',       d:'Group capacity becomes five',              c:'The fifth eats double',curse:1},
-  scrap:    {n:'Scrap heart',     d:'Materials found +30%',                     c:'Ammo found -20%',curse:1},
-  coin:     {n:'Gambler\'s coin', d:'Event odds are shown; safe choices cost 1 more food',c:'',curse:1},
-  lamp:     {n:'Widow\'s lamp',   d:'Flares and floodlights twice as strong',   c:'Zombies hit the barricade 30% harder',curse:1},
+  hunter:   {n:'Night-vision goggles',s:'NV',d:'Headshot damage +25%'},
+  tags:     {n:'Training manual',     s:'TM',d:'Survivors level up twice as fast'},
+  rations:  {n:'Pressure cooker',     s:'PC',d:'Meals stretch: nobody eats every third day'},
+  hound:    {n:'Binoculars',          s:'BN',d:'Town tags are visible one step further ahead'},
+  smith:    {n:'Gun cleaning kit',    s:'GC',d:'Guns wear half as fast; overhauls are free'},
+  rosary:   {n:'Steel brace',         s:'SB',d:'Once a run, a falling barricade holds at 20 HP'},
+  powder:   {n:'Blasting caps',       s:'BC',d:'Traps do 50% more damage; mines set each other off'},
+  lastr:    {n:'Kevlar vests',        s:'KV',d:'A lethal hit on a survivor is stopped once each night'},
+  spare:    {n:'Toolbox',             s:'TB',d:'Every repair hour adds 3 more barricade HP'},
+  stim:     {n:'Hiking boots',        s:'HB',d:'+1 hour of work every day'},
+  bell:     {n:'Metal detector',      s:'MD',d:'Half the time a building holds a second stash'},
+  mule:     {n:'Camper van',          s:'CV',d:'Room for a fifth survivor'},
+  scrap:    {n:'Salvage tools',       s:'ST',d:'Materials found +30%'},
+  coin:     {n:'Field radio',         s:'FR',d:'Event odds are shown before you choose'},
+  lamp:     {n:'Tactical lights',     s:'TL',d:'Flares last twice as long; light bonuses to headshots double'},
 };
 const MAX_RELICS=6;
 
@@ -1363,11 +1360,11 @@ const FORTS={
   reinforce:{n:'Reinforced section',m:10,h:3,d:'Barricade maximum HP +25'},
   second:  {n:'Second line',    m:12,h:4,d:'A fallback wall of 25 HP when the first falls'},
   tower:   {n:'Watchtower',     m:8, h:3,d:'One survivor fires from height: range up, safe from melee'},
-  flood:   {n:'Floodlight',     m:5, h:2,d:'Headshots +15%, straighter aim (needs a generator kit)',needs:'gen'},
+  flood:   {n:'Floodlight',     m:5, h:2,d:'Battery lamps: headshots +15%, straighter aim'},
   gate:    {n:'Choke gate',     m:6, h:2,d:'Traps are twice as effective'},
 };
 const MAX_FORTS=3;
-const KITS={prefab:{n:'Prefab barricade',d:'Arrive with the barricade at full HP'},gen:{n:'Generator',d:'Powers floodlight and fence; burns 1 material a night'},turret:{n:'Sentry turret',d:'Fires at the nearest zombie, using ammo'},fence:{n:'Electric fence',d:'Shocks zombies at the barricade (needs generator)'}};
+const KITS={prefab:{n:'Prefab barricade',d:'Arrive with the barricade at full HP'}};
 
 /* ---------- elites and bosses ---------- */
 const AFFIX={
@@ -1410,8 +1407,8 @@ const EV={
       else{const r=skirmish(.2);if(r.win)a.push(ln('surv','The dead came, and you held.'),gain('food',4),gain('ammo',8));else a.push(ln('surv','The dead came and you ran.',1),lose('ammo',12),woundRandom());}return a;}},
       {t:'Strip safe parts',s:'Materials only',safe:1,run(){return[gain('mats',ri(4,6)*(hasCls('mechanic')?2:1))];}},{t:'Leave it',s:'Nothing happens',safe:1,run(){return[];}}];}},
   bunkerdoor:{t:'A locked bunker door',x:'A steel door set into a hillside, a faded stencil above it. Someone sealed it in a hurry.',
-    opts(){return[{t:'Cut it open',s:'6 materials',o:'55% a relic, otherwise a weapon part',dis:()=>G.mats<6&&'Needs 6 materials',run(){const a=[lose('mats',6)];if(Math.random()<.55){offerBoon(1);a.push(ln('relic','Something rare is inside.'));}else a.push(partLine(pick(Object.keys(PARTS))));return a;}},
-      {t:'Shoot the lock',s:'Free, but +2 Noise',o:'35% a relic',run(){addNoise(2);const a=[ln('ammo','The shots echo for miles.',1)];if(Math.random()<.35){offerBoon(1);a.push(ln('relic','Something rare is inside.'));}else a.push(gain('ammo',ri(6,12)));return a;}},
+    opts(){return[{t:'Cut it open',s:'6 materials',o:'55% gear, otherwise a weapon part',dis:()=>G.mats<6&&'Needs 6 materials',run(){const a=[lose('mats',6)];if(Math.random()<.55){offerBoon(1);a.push(ln('relic','Gear is stashed inside.'));}else a.push(partLine(pick(Object.keys(PARTS))));return a;}},
+      {t:'Shoot the lock',s:'Free, but +2 Noise',o:'35% gear',run(){addNoise(2);const a=[ln('ammo','The shots echo for miles.',1)];if(Math.random()<.35){offerBoon(1);a.push(ln('relic','Something rare is inside.'));}else a.push(gain('ammo',ri(6,12)));return a;}},
       {t:'Skip',s:'Nothing happens',safe:1,run(){return[];}}];}},
   rivals:{t:'Rival scavengers',x:'Four armed strangers block the road ahead. One of them has a rifle trained on your chest.',
     opts(){const o=[{t:'Fight',s:'Noisy; someone may be hurt',o:()=>skOdds(0),run(){addNoise(2);const r=skirmish(0),a=[];if(r.win)a.push(ln('surv','You drive them off.'),gain('ammo',ri(10,18)),gain('food',ri(3,6)));else a.push(ln('surv','They beat you back.',1),lose('ammo',ri(10,15)),woundRandom());return a;}},
@@ -1436,7 +1433,7 @@ const EV={
   trader:{t:'A trader',x:'A man with a loaded cart waves you over. "Everything has a price," he says.',
     init(){const d=shuffle(TRADES.slice()).slice(0,3);return{deals:d,relic:Math.random()<.35};},
     opts(c){const o=c.deals.map((d,i)=>({t:'Give '+d.g[1]+' '+RES_N[d.g[0]],s:'Get '+d.r[1]+' '+RES_N[d.r[0]],dis:()=>G[d.g[0]]<d.g[1]&&'Not enough '+RES_N[d.g[0]],run(cx){const a=[lose(d.g[0],d.g[1]),gain(d.r[0],d.r[1])];cx.repeat=true;return a;}}));
-      if(c.relic&&!c.sold)o.push({t:'Buy a relic',s:'28 food',dis:()=>G.food<28&&'Needs 28 food',run(cx){cx.sold=true;offerBoon(1);return[lose('food',28),ln('relic','He opens a case of strange things.')];}});
+      if(c.relic&&!c.sold)o.push({t:'Buy gear',s:'22 food',dis:()=>G.food<22&&'Needs 22 food',run(cx){cx.sold=true;offerBoon(1);return[lose('food',22),ln('relic','He opens a case of strange things.')];}});
       o.push({t:'Done trading',s:'Move on',safe:1,run(){return[];}});return o;}},
   ambush:{t:'Ambush on the road',x:'A burnt-out car blocks the highway. Figures rise from the ditches on both sides.',
     opts(){const o=[{t:'Fight',s:'Noisy and dangerous',o:()=>skOdds(.2),run(){addNoise(1);const r=skirmish(.2),a=[];if(r.win)a.push(ln('surv','You break the ambush.'),gain('ammo',ri(8,14)));else a.push(ln('surv','You are mauled, then escape.',1),lose('ammo',ri(8,14)),woundRandom());return a;}},
@@ -1446,7 +1443,7 @@ const EV={
     opts(){return[{t:'Pay in food',s:'6 food',safe:1,dis:()=>G.food<6&&'Needs 6 food',run(){return[lose('food',6)];}},{t:'Pay in ammo',s:'10 ammo',safe:1,dis:()=>G.ammo<10&&'Needs 10 ammo',run(){return[lose('ammo',10)];}},
       {t:'Fight',s:'Noisy',o:()=>skOdds(.1),run(){addNoise(2);const r=skirmish(.1),a=[];if(r.win)a.push(ln('surv','You clear the bridge.'),gain('food',4),gain('ammo',8));else a.push(ln('surv','They drive you back.',1),lose('ammo',10),woundRandom());return a;}}];}},
   checkpoint:{t:'Army checkpoint',x:'Sandbags, a burnt truck, and a stack of crates. The soldiers are long dead, but the guns are not.',
-    opts(){const o=[{t:'Assault it',s:'A hard fight, big reward',o:()=>skOdds(.6),run(){addNoise(2);const r=skirmish(.6),a=[];if(r.win){a.push(ln('surv','The checkpoint is yours.'),gain('ammo',ri(20,32)),partLine(pick(Object.keys(PARTS))));if(Math.random()<.3){offerBoon(1);a.push(ln('relic','A relic in the officer\'s pack.'));}}else a.push(ln('surv','The gunfire drives you back.',1),lose('ammo',15),woundRandom(),woundRandom());return a;}},
+    opts(){const o=[{t:'Assault it',s:'A hard fight, big reward',o:()=>skOdds(.6),run(){addNoise(2);const r=skirmish(.6),a=[];if(r.win){a.push(ln('surv','The checkpoint is yours.'),gain('ammo',ri(20,32)),partLine(pick(Object.keys(PARTS))));if(Math.random()<.3){offerBoon(1);a.push(ln('relic','Gear in the officer\'s pack.'));}}else a.push(ln('surv','The gunfire drives you back.',1),lose('ammo',15),woundRandom(),woundRandom());return a;}},
       {t:'Bribe a way in',s:'8 food for 22 ammo',dis:()=>G.food<8&&'Needs 8 food',run(){return[lose('food',8),gain('ammo',22)];}}];
       if(hasCls('scout'))o.unshift({t:'Sneak in (Scout)',s:'Safe',safe:1,run(){return[gain('ammo',10),partLine(pick(Object.keys(PARTS)))];}});o.push({t:'Go around',s:'Nothing happens',safe:1,run(){return[];}});return o;}},
   wreck:{t:'A wrecked car',x:'A car sits nose-down in a ditch, the doors hanging open. Something rattles in the boot.',
@@ -1463,15 +1460,94 @@ const EV={
   stash:{t:'A hidden stash',x:'Behind a loose board you find a tin box: someone\'s emergency rations.',
     opts(){return[{t:'Take it',s:'+5 food',safe:1,run(){return[gain('food',5)];}}];}},
 };
+
+/* ---------- more events: road, town arrival and dawn ---------- */
+const anyWound=()=>G.crew.some(c=>c.wound);
+function healAll(){let n=0;for(const c of G.crew)if(c.wound){c.wound=0;n++;}return n;}
+Object.assign(EV,{
+  camp:{t:'An abandoned camp',x:'Tents sagging in the rain, a cold fire pit, a few packs left where they were dropped.',
+    opts(){return[{t:'Search the tents',s:'Food and materials, some risk',o:()=>'70% quiet',run(){if(Math.random()<.7)return[gain('food',ri(3,5)),gain('mats',ri(2,4))];addNoise(1);return[ln('surv','The sleepers were not asleep.',1),lose('ammo',6),gain('food',2)];}},
+      {t:'Take the tents and tarps',s:'Materials, safe',safe:1,run(){return[gain('mats',ri(3,5))];}},{t:'Move on',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  bridge:{t:'A collapsed bridge',x:'The only crossing for miles has dropped into the river. A shopping trolley sticks out of the water.',
+    opts(){const o=[{t:'Rebuild a crossing',s:'5 materials',safe:1,dis:()=>G.mats<5&&'Needs 5 materials',run(){return[lose('mats',5)];}},
+      {t:'Take the long way round',s:'3 food',safe:1,dis:()=>G.food<3&&'Needs 3 food',run(){return[lose('food',3)];}},
+      {t:'Wade across with the gear',s:'Quick, risk of a fall',o:()=>'55% it goes fine',run(){if(Math.random()<.55)return[ln('surv','Cold, wet, and across.')];return[ln('surv','Someone slips and the pack goes in.',1),lose('ammo',ri(6,12)),woundRandom()];}}];
+      if(hasCls('mechanic'))o.unshift({t:'Rig a rope bridge (Mechanic)',s:'Safe',safe:1,run(){return[ln('surv','Your Mechanic has a line across in an hour.')];}});return o;}},
+  dog:{t:'A stray dog',x:'A thin dog follows you for a mile, keeping its distance, tail low.',
+    opts(){return[{t:'Share some food',s:'1 food, morale up',dis:()=>G.food<1&&'Needs 1 food',run(){addMorale(6);const a=[lose('food',1),ln('surv','It stays close all day.')];if(Math.random()<.4)a.push(ln('food','It leads you to a cache.'),gain('food',4),gain('ammo',5));return a;}},{t:'Shoo it away',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  tanker:{t:'A fuel tanker',x:'A tanker lies jackknifed across both lanes. The cap is rusted shut, but the valve looks usable.',
+    opts(){const o=[{t:'Siphon it',s:'Fuel and scrap, some risk',o:()=>'70% clean',run(){const a=[gain('mats',2)];G.xs.fuel+=ri(5,9);a.push(ln('wp','Fuel for the flamethrower'));if(Math.random()>.7)a.push(ln('hp','A spark: someone is burned.',1),woundRandom());return a;}},
+      {t:'Strip the tanker',s:'Materials only',safe:1,run(){return[gain('mats',ri(3,5))];}},{t:'Leave it',s:'Nothing happens',safe:1,run(){return[];}}];
+      if(hasCls('mechanic'))o.unshift({t:'Siphon carefully (Mechanic)',s:'Safe',safe:1,run(){G.xs.fuel+=ri(6,10);return[gain('mats',2),ln('wp','Fuel for the flamethrower')];}});return o;}},
+  convoy:{t:'A burnt-out military convoy',x:'Six trucks nose to tail, scorched black. The last one still has its tarp tied down.',
+    opts(){return[{t:'Strip the trucks',s:'Ammo and parts, noisy',o:()=>skOdds(.3),run(){addNoise(1);const r=skirmish(.3),a=[];if(r.win){a.push(gain('ammo',ri(12,20)));if(Math.random()<.5)a.push(partLine(pick(Object.keys(PARTS))));}else a.push(ln('surv','The dead were in the trucks.',1),lose('ammo',8),woundRandom());return a;}},
+      {t:'Search the last truck only',s:'A little ammo, safe',safe:1,run(){return[gain('ammo',ri(5,9))];}},{t:'Leave it',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  trapped:{t:'Someone trapped in a car',x:'You hear banging. A face behind a cracked windscreen, a seatbelt stuck, three walkers closing in.',
+    opts(){const o=[{t:'Free them',s:'Noisy; they will join',o:()=>skOdds(-.4),run(){addNoise(1);const r=skirmish(-.4),a=[];if(r.win)a.push(ln('surv','The dead go down.'),recruitLine(makeSurvivor()));else a.push(ln('surv','You get them out, and take a bite doing it.',1),woundRandom(),recruitLine(makeSurvivor()));return a;}},
+      {t:'Walk past',s:'Morale drops',safe:1,run(){addMorale(-5);return[ln('surv','The banging follows you for a long time.',1)];}}];
+      if(hasCls('brawler','soldier'))o.unshift({t:'Cut them out (Soldier or Brawler)',s:'Safe, quiet',safe:1,run(){return[recruitLine(makeSurvivor())];}});return o;}},
+  horde:{t:'A horde on the road',x:'A slow river of the dead fills the road from verge to verge, drifting toward you.',
+    opts(){const o=[{t:'Wait it out',s:'3 food',safe:1,dis:()=>G.food<3&&'Needs 3 food',run(){return[lose('food',3)];}},
+      {t:'Draw them off',s:'6 ammo, +2 Noise',safe:1,dis:()=>G.ammo<6&&'Needs 6 ammo',run(){addNoise(2);return[lose('ammo',6)];}},
+      {t:'Run for it',s:'Fast, dangerous',o:()=>'50% clean',run(){if(Math.random()<.5)return[ln('surv','You outrun them.')];return[ln('surv','They catch the back of the group.',1),woundRandom(),lose('ammo',6)];}}];
+      if(hasCls('scout'))o.unshift({t:'Slip past (Scout)',s:'Safe',safe:1,run(){return[ln('surv','Your Scout finds a gap in the ditch.')];}});return o;}},
+  storm:{t:'A thunderstorm',x:'The sky turns the colour of a bruise. Rain hammers the road and the thunder covers everything.',
+    opts(){return[{t:'Shelter in a barn',s:'Lose 3 hours today',safe:1,run(){G.lostHours=Math.max(G.lostHours,Math.min(3,dayHours()-2));return[ln('surv','You wait it out. -3 hours today.',1)];}},
+      {t:'Cook a hot meal',s:'2 food, morale up',safe:1,dis:()=>G.food<2&&'Needs 2 food',run(){addMorale(7);return[lose('food',2),ln('surv','Soup and dry socks.')];}},
+      {t:'Press on',s:'Risk of an injury',o:()=>'65% fine',run(){if(Math.random()<.65){addMorale(-3);return[ln('surv','Miserable, but nothing breaks.')];}return[woundRandom()||ln('surv','Close call.'),lose('food',1)];}}];}},
+  medic:{t:'A travelling medic',x:'A woman with a scuffed bag over her shoulder and a red cross taped to her sleeve. She offers to look at the group.',ok:()=>anyWound()||G.morale<75||G.crew.length<maxCrew(),
+    opts(){const o=[];if(anyWound())o.push({t:'Treat everyone',s:'3 food, heals all wounds',safe:1,dis:()=>G.food<3&&'Needs 3 food',run(){const n=healAll();addMorale(3);return[lose('food',3),ln('surv',n+' wound'+(n>1?'s':'')+' dressed.')];}});
+      if(G.crew.length<maxCrew())o.push({t:'Ask her to join',s:'4 food',dis:()=>G.food<4&&'Needs 4 food',run(){const s=makeSurvivor('medic');return[lose('food',4),recruitLine(s)];}});
+      o.push({t:'Buy bandages',s:'4 ammo for 2 materials and morale',dis:()=>G.ammo<4&&'Needs 4 ammo',run(){addMorale(3);return[lose('ammo',4),gain('mats',2)];}},{t:'Thank her and go',s:'Nothing happens',safe:1,run(){return[];}});return o;}},
+  deer:{t:'A deer in the road',x:'A deer stands in the middle of the road, ears turning. Meat on the hoof, if you can take it.',
+    opts(){const o=[{t:'Shoot it',s:'3 ammo, +1 Noise',dis:()=>G.ammo<3&&'Needs 3 ammo',run(){addNoise(1);return[lose('ammo',3),gain('food',ri(7,10))];}},
+      {t:'Set a snare',s:'2 materials, may fail',o:()=>'60% a catch',dis:()=>G.mats<2&&'Needs 2 materials',run(){const a=[lose('mats',2)];if(Math.random()<.6)a.push(gain('food',ri(5,8)));else a.push(ln('surv','It slips the snare.'));return a;}},
+      {t:'Let it go',s:'Nothing happens',safe:1,run(){return[];}}];
+      if(hasCls('scout','provider'))o.unshift({t:'Snare it (Scout or Provider)',s:'Safe, quiet',safe:1,run(){return[gain('food',ri(6,9))];}});return o;}},
+  orchard:{t:'An overgrown orchard',x:'Rows of apple trees gone wild behind a broken fence. The ground is thick with windfalls.',
+    opts(){return[{t:'Gather what you can reach',s:'Food, safe',safe:1,run(){return[gain('food',ri(4,6))];}},{t:'Strip every tree',s:'Lose 2 hours, more food',safe:1,run(){G.lostHours=Math.max(G.lostHours,Math.min(2,dayHours()-2));return[ln('surv','Sticky hands, full sacks. -2 hours today.'),gain('food',ri(9,13))];}},{t:'Keep moving',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  pharmacy:{t:'A ransacked pharmacy',x:'The shutters are half up. Something shifts in the dark behind the counter.',
+    opts(){const o=[{t:'Search the back room',s:'Medicine, some risk',o:()=>'65% quiet',run(){if(Math.random()<.65){const n=healAll();addMorale(5);return[ln('surv','Antibiotics and clean dressings.'+(n?' '+n+' healed.':'')),gain('food',1)];}addNoise(1);return[ln('surv','Two of the dead were in there.',1),lose('ammo',6),woundRandom()];}},{t:'Take the shelf stock',s:'Little, safe',safe:1,run(){addMorale(2);return[gain('food',1),gain('mats',1)];}},{t:'Leave',s:'Nothing happens',safe:1,run(){return[];}}];
+      if(hasCls('medic'))o.unshift({t:'Know what to take (Medic)',s:'Safe',safe:1,run(){const n=healAll();addMorale(6);return[ln('surv','Exactly what the group needs.'+(n?' '+n+' healed.':''))];}});return o;}},
+  gunlocker:{t:'A gun locker in a wreck',x:'A steel locker bolted to the floor of an upturned police van. The hasp is bent but holding.',
+    opts(){return[{t:'Force it',s:'2 materials',dis:()=>G.mats<2&&'Needs 2 materials',run(){const a=[lose('mats',2)];if(Math.random()<.6)a.push(partLine(pick(Object.keys(PARTS))));else a.push(gain('ammo',ri(8,14)));return a;}},{t:'Shoot the hasp',s:'Free, +1 Noise',run(){addNoise(1);return[Math.random()<.5?partLine(pick(Object.keys(PARTS))):gain('ammo',ri(5,9))];}},{t:'Leave it',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  deserter:{t:'A deserter',x:'A soldier in a torn uniform sits on a milestone with a rifle across his knees. He says he knows the roads ahead.',
+    opts(){const o=[{t:'Buy his map',s:'6 ammo: towns ahead revealed',safe:1,dis:()=>G.ammo<6&&'Needs 6 ammo',run(){revealAhead();return[lose('ammo',6),ln('surv','His map marks every town for three days ahead.')];}},{t:'Send him away',s:'Nothing happens',safe:1,run(){return[];}}];
+      if(G.crew.length<maxCrew())o.splice(1,0,{t:'Take him in',s:'4 food, a Soldier',dis:()=>G.food<4&&'Needs 4 food',run(){return[lose('food',4),recruitLine(makeSurvivor('soldier'))];}});return o;}},
+  campfire:{t:'Strangers by a fire',x:'Three travellers around a fire in a ruined petrol station. They look up, hands near their weapons, then wave you in.',
+    opts(){return[{t:'Join them',s:'Morale up',safe:1,run(){addMorale(8);const a=[ln('surv','Stories, and a decent supper.')];if(Math.random()<.4)a.push(gain('food',3));return a;}},{t:'Rob them while they sleep',s:'Ammo and food, morale drops',o:()=>skOdds(-.3),run(){addMorale(-8);const r=skirmish(-.3),a=[];if(r.win)a.push(gain('ammo',ri(8,14)),gain('food',ri(3,5)));else a.push(ln('surv','They were not asleep.',1),lose('ammo',8),woundRandom());return a;}},{t:'Keep your distance',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  tripwire:{t:'A tripwire',x:'A fishing line, ankle high, running to a pair of cans and a grenade pin. Someone is defending this road.',
+    opts(){const o=[{t:'Disarm it',s:'Might yield a mine',o:()=>'55% success',run(){if(Math.random()<.55){G.traps.mine++;return[ln('trap','You lift out a working mine.'),];}addNoise(1);return[ln('hp','It goes off close by.',1),woundRandom()];}},{t:'Go around',s:'Nothing happens',safe:1,run(){return[];}}];
+      if(hasCls('mechanic','trapper'))o.unshift({t:'Disarm it (Mechanic or Trapper)',s:'Safe, +1 mine',safe:1,run(){G.traps.mine++;return[ln('trap','A clean lift. One mine.')];}});return o;}},
+  plea:{t:'A plea for help',x:'A man with a baseball bat waves you down. His brother is trapped in a house full of the dead; he can pay in what is left in the pantry.',
+    opts(){return[{t:'Clear the house',s:'Food, ammo, materials; a fight',o:()=>skOdds(0),run(){const r=skirmish(0),a=[];if(r.win){addMorale(4);a.push(ln('surv','Brothers reunited.'),gain('food',ri(4,7)),gain('ammo',ri(6,12)),gain('mats',ri(3,5)));}else a.push(ln('surv','It goes badly.',1),lose('ammo',ri(8,12)),woundRandom());return a;}},{t:'Decline',s:'Morale drops a little',safe:1,run(){addMorale(-2);return[];}}];}},
+  gossip:{t:'A traveller with news',x:'An old man leans on a barrow outside the gate. He has walked the whole county and likes to talk.',
+    opts(){return[{t:'Buy his news',s:'4 food: towns ahead revealed',safe:1,dis:()=>G.food<4&&'Needs 4 food',run(){revealAhead();return[lose('food',4),ln('surv','He names every town for three days ahead.')];}},{t:'Swap stories',s:'Morale up',safe:1,run(){addMorale(3);return[];}},{t:'Send him on his way',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  leak:{t:'A leak in the roof',x:'Rain has found a gap in the roof boards and is running down the inside of the barricade.',ok:()=>G.bar>10,
+    opts(){return[{t:'Patch it',s:'2 materials',safe:1,dis:()=>G.mats<2&&'Needs 2 materials',run(){return[lose('mats',2)];}},{t:'Ignore it',s:'Barricade -8',run(){G.bar=Math.max(1,G.bar-8);return[ln('hp','The boards swell and warp. -8 barricade',1)];}}];}},
+  nightmare:{t:'Nightmares',x:'Half the group slept badly. Someone cried out in the small hours and nobody mentions it.',ok:()=>G.crew.length>0,
+    opts(){return[{t:'Hot breakfast',s:'2 food, morale up',safe:1,dis:()=>G.food<2&&'Needs 2 food',run(){addMorale(7);return[lose('food',2)];}},{t:'Push through',s:'Morale drops',run(){addMorale(-5);return[ln('surv','Short tempers all morning.',1)];}}];}},
+  argument:{t:'An argument over rations',x:'Two of your people are shouting by the stores. One of them has a hand on a knife.',ok:()=>G.crew.length>=2,
+    opts(){const o=[{t:'Split it fairly',s:'1 food',safe:1,dis:()=>G.food<1&&'Needs 1 food',run(){addMorale(2);return[lose('food',1)];}},{t:'Side with the stronger one',s:'Quick, morale drops',run(){addMorale(-6);return[ln('surv','The other one stops talking to you.',1)];}},{t:'Let them cool off',s:'Lose 2 hours',safe:1,run(){G.lostHours=Math.max(G.lostHours,Math.min(2,dayHours()-2));return[ln('surv','It blows over. -2 hours today.',1)];}}];
+      if(hasCls('provider'))o.unshift({t:'Cook something (Provider)',s:'Safe, morale up',safe:1,run(){addMorale(5);return[];}});return o;}},
+  birthday:{t:'A birthday',x:'Somebody quietly mentions today is their birthday. The group goes very still.',ok:()=>G.crew.length>0&&G.food>=6,
+    opts(){return[{t:'A small party',s:'3 food, morale up',dis:()=>G.food<3&&'Needs 3 food',run(){addMorale(12);return[lose('food',3),ln('surv','A candle in a tin of peaches. Nobody forgets it.')];}},{t:'Keep working',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  pack:{t:'A dead scavenger\'s pack',x:'A body slumped against the outer wall, a heavy pack still strapped on. The dead are not far.',
+    opts(){return[{t:'Retrieve it',s:'Supplies, a small risk',o:()=>'60% quiet',run(){if(Math.random()<.6)return[gain('ammo',ri(6,12)),gain('food',ri(2,4))];addNoise(1);return[ln('surv','It was bait.',1),woundRandom()];}},{t:'Leave it',s:'Nothing happens',safe:1,run(){return[];}}];}},
+  scratch:{t:'Scratching at the wall',x:'Something is dragging itself along the outside of the barricade. Slow, patient, insistent.',
+    opts(){return[{t:'Wait quietly',s:'Nothing happens',safe:1,run(){return[];}},{t:'Reinforce while it scrabbles',s:'Lose 2 hours, barricade +10',safe:1,run(){G.lostHours=Math.max(G.lostHours,Math.min(2,dayHours()-2));G.bar=Math.min(G.town.barMax,G.bar+10);return[ln('hp','+10 barricade. -2 hours today.')];}},{t:'Put it down',s:'1 ammo, +1 Noise',dis:()=>G.ammo<1&&'Needs 1 ammo',run(){addNoise(1);return[lose('ammo',1)];}}];}},
+});
 const DAWN_EV=['knock','rats','stash'];
 function skOdds(m){const th=1.8+G.town.stage*.75+m;return Math.round(clamp(.5+(strength()-th)*.2,.12,.92)*100)+'% you win';}
-function pickEvent(weights){const ks=Object.keys(weights).filter(k=>!EV[k].ok||EV[k].ok());if(!ks.length)return null;let t=ks.reduce((a,k)=>a+weights[k],0),r=Math.random()*t;for(const k of ks){r-=weights[k];if(r<=0)return k;}return ks[0];}
-function queueRoadEvents(road,days){for(let d=0;d<days;d++)if(Math.random()<.55&&G.evq.length<2){const id=pickEvent(ROADS[road].ev);if(id)G.evq.push(id);}}
-function queueDawnEvent(){if(G.day>2&&Math.random()<.3){const id=pickEvent({knock:3,rats:2,stash:2});if(id)G.evq.push(id);}}
+function pickEvent(weights){const ks=Object.keys(weights).filter(k=>EV[k]&&(!EV[k].ok||EV[k].ok()));if(!ks.length)return null;const w=k=>weights[k]/(1+((G.evSeen&&G.evSeen[k])||0)*1.3);let t=ks.reduce((a,k)=>a+w(k),0),r=Math.random()*t;for(const k of ks){r-=w(k);if(r<=0){G.evSeen=G.evSeen||{};G.evSeen[k]=(G.evSeen[k]||0)+1;return k;}}return ks[0];}
+function queueRoadEvents(road,days){for(let d=0;d<days;d++)if(Math.random()<.6&&G.evq.length<3){const id=pickEvent(ROADS[road].ev);if(id)G.evq.push(id);}}
+function queueTownEvent(){if(Math.random()<.4&&G.evq.length<3){const id=pickEvent({plea:3,gossip:3,stranger:1,family:1});if(id)G.evq.push(id);}}
+function queueDawnEvent(){if(G.day>=2&&Math.random()<.42){const id=pickEvent({knock:3,rats:2,stash:2,leak:3,nightmare:2,argument:2,birthday:1,pack:2,scratch:2});if(id)G.evq.push(id);}}
+function revealAhead(){const here=G.world.nodes[G.at];G.revealed=G.revealed||[];for(const n of G.world.nodes)if(n.layer>here.layer&&n.layer<=here.layer+3&&!G.revealed.includes(n.id))G.revealed.push(n.id);}
 
 /* ---------- boons ---------- */
 function rollRelicOffer(n){const own=G.relics,pool=Object.keys(RELICS).filter(k=>!own.includes(k));return shuffle(pool).slice(0,n);}
-function takeRelic(id){if(G.relics.length>=MAX_RELICS){flash('Your pack is full. You cannot carry another relic.');return;}G.relics.push(id);G.ui=null;sfx('find');persist();}
+function takeRelic(id){if(G.relics.length>=MAX_RELICS){flash('Your pack is full. You cannot carry more gear.');return;}G.relics.push(id);G.ui=null;sfx('find');persist();}
 
 /* ---------- the pump: events, boons, level-ups, arrival, one at a time ---------- */
 function pumpEvents(){
@@ -1484,7 +1560,7 @@ function pumpEvents(){
 function evOpts(u){return EV[u.id].opts(u.ctx);}
 function evChoose(i){
   const u=G.ui;if(!u||u.k!=='event'||u.st!=='ask')return;const o=evOpts(u)[i];if(!o)return;if(o.dis&&o.dis()){sfx('bad');return;}
-  const lines=(o.run(u.ctx)||[]).filter(Boolean);if(hasR('coin')&&o.safe){const l=lose('food',1);if(l)lines.push(l);}
+  const lines=(o.run(u.ctx)||[]).filter(Boolean);
   if(u.ctx.repeat){u.ctx.repeat=false;u.pre=lines;}else{u.st='result';u.lines=lines;}
   for(const l of lines)G.found++;sfx('tap');persist();
 }
@@ -1524,7 +1600,8 @@ function renderBench(){
     T(wLabel(id),px,m.y+66,16,INK.red,'left','marker');T(W0.auto?'automatic':W0.melee?'melee':'one tap per shot',px+320,m.y+66,10.5,INK.dim,'right','normal');
     const c=condOf(id);T('Condition',px,m.y+92,10.5,INK.dim,'left','normal');ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(px+62,m.y+87,120,9);ctx.fillStyle=c<30?'#a8463a':c<65?'#b08a40':'#7a8a4a';ctx.fillRect(px+62,m.y+87,120*c/100,9);T(Math.round(c)+'%',px+190,m.y+92,10.5,INK.txt,'left','normal');
     btn(px+232,m.y+78,100,26,c>=100?'Sound':freeFix()?'Overhaul (free)':'Overhaul (3)',()=>overhaul(id),{sz:11,kind:'tag',dis:c>=100||(!freeFix()&&G.mats<3)});
-    if(G.pfx[id])T('Prefix: '+PFX[G.pfx[id]].n+' - '+({rusty:'less damage, wears faster',tuned:'fires 15% faster',heavy:'+20% damage, slower',lucky:'10% chance of double damage'})[G.pfx[id]],px,m.y+118,10.5,INK.dim,'left','normal');
+    T('Worn guns still work, just up to 15% softer.',px,m.y+106,9,INK.dim,'left','normal');
+    if(G.pfx[id])T('Prefix: '+PFX[G.pfx[id]].n+' - '+({rusty:'less damage, wears faster',tuned:'fires 15% faster',heavy:'+20% damage, slower',lucky:'10% chance of double damage'})[G.pfx[id]],px,m.y+122,10.5,INK.dim,'left','normal');
     T('PARTS (tap a slot to change)',px,m.y+142,10.5,INK.red,'left','marker');
     SLOTS.forEach((s,k)=>{const x=px+(k%2)*168,y=m.y+152+Math.floor(k/2)*42,cur=(G.att[id]||{})[s],have=uniqueParts(s).length;
       plate(x,y,160,36);T(s.toUpperCase(),x+10,y+9,8,'#9a958a','left','normal');T(cur?PARTS[cur].n:(have?'empty (tap)':'empty'),x+10,y+25,11.5,cur?'#ece4d0':'#8a8478','left','stencil');if(cur)T(fitText(PARTS[cur].d,70,8.5,'normal'),x+154,y+25,8.5,'#a8a090','right','normal');
@@ -1547,13 +1624,11 @@ function toggleFort(k){
   if(st==='planned'){G.fortPlan.splice(G.fortPlan.indexOf(k),1);sfx('tap');return;}
   const F=FORTS[k];
   if(G.forts.length+G.fortPlan.length>=MAX_FORTS){flash('A shelter can hold only '+MAX_FORTS+' fortifications.');return;}
-  if(F.needs&&!G.kits[F.needs]){flash('The '+F.n.toLowerCase()+' needs a '+KITS[F.needs].n.toLowerCase()+'.');return;}
   if(F.h>freeHours()){flash('Not enough hours: '+F.n.toLowerCase()+' takes '+F.h+'.');return;}
   if(plannedMats()+F.m>G.mats){flash('Not enough materials: '+F.n.toLowerCase()+' costs '+F.m+'.');return;}
   G.fortPlan.push(k);sfx('bar');
 }
 function applyForts(){const done=[];for(const k of G.fortPlan){const F=FORTS[k];if(G.mats<F.m)continue;G.mats-=F.m;G.forts.push(k);if(k==='reinforce'){G.town.barMax+=25;G.bar+=25;}done.push(F.n);addLog('Built: '+F.n+'.');}G.fortPlan=[];return done;}
-function setDeploy(k){G.deploy=G.deploy===k?null:k;sfx('tap');}
 function renderFort(){
   const w=520,rows=Object.keys(FORTS),h=96+rows.length*34+86,m=modalCard(w,Math.min(h,VH-6));
   TS('FORTIFY THE SHELTER',m.x+w/2,m.y+24,18,INK.txt,'center');T('Up to '+MAX_FORTS+' per shelter. Built when you press Go to next night.',m.x+w/2,m.y+42,10.5,INK.dim,'center','normal');
@@ -1563,11 +1638,7 @@ function renderFort(){
     T(st==='built'?'built':st==='planned'?'planned - tap to cancel':F.m+' mats, '+F.h+'h',m.x+w-24,y+16,10.5,st==='built'?'#4a6a30':st==='planned'?INK.red:INK.txt,'right','normal');
     btns.push({x:m.x+16,y,w:w-32,h:31,fn:()=>toggleFort(k)});});
   const ky=m.y+60+rows.length*34;T('KITS',m.x+20,ky+6,10.5,INK.red,'left','marker');
-  const owned=Object.keys(KITS).filter(k=>G.kits[k]>0);
-  if(!owned.length)T('None yet. Depots, checkpoints and hardware stores sometimes hold them.',m.x+70,ky+6,10.5,INK.dim,'left','normal');
-  owned.forEach((k,i)=>{const x=m.x+70+i*108;if(k==='prefab')T('Prefab x'+G.kits.prefab+' (used on arrival)',x,ky+6,10,INK.dim,'left','normal');
-    else if(k==='gen')T('Generator ready',x,ky+6,10,INK.dim,'left','normal');
-    else btn(x,ky-8,100,28,KITS[k].n+(G.deploy===k?' ON':''),()=>setDeploy(k),{sz:10,kind:'tag'});});
+  T(G.kits.prefab>0?'Prefab barricade x'+G.kits.prefab+' (raised for you on arrival in the next town)':'None yet. Depots, checkpoints and hardware stores sometimes hold a prefab barricade.',m.x+70,ky+6,10.5,INK.dim,'left','normal');
   btn(m.x+w/2-60,m.y+Math.min(h,VH-6)-46,120,36,'Done',()=>{G.ui=null;},{sz:14,line:C.amber});
 }
 
@@ -1607,11 +1678,11 @@ function searchOne(i){
   if(b.locked){if(G.mats>=6){G.mats-=6;items.push(ln('mats','Cut the lock open: -6 materials',1));}else{addNoise(2);items.push(ln('ammo','Shot the lock open: +2 Noise',1));}}
   if(b.guard){const r=skirmish(.5);addNoise(1);if(r.win)items.push(ln('surv','Cleared the guards at the depot'));
     else{items.push(ln('surv','The guards drove you off',1));const l=lose('ammo',ri(10,18));if(l)items.push(l);const w=woundRandom();if(w)items.push(w);G.found+=items.length;addLog(BT[b.type].n+': driven off.');return items;}}
-  let L=b.loot;if(hasR('bell')){L=mergeLoot(Object.assign({},L,{parts:L.parts.slice(),xs:L.xs.slice()}),rollLoot(b.type,G.town.tier));}
+  let L=b.loot;if(hasR('bell')&&Math.random()<.5){L=mergeLoot(Object.assign({},L,{parts:L.parts.slice(),xs:L.xs.slice()}),rollLoot(b.type,G.town.tier));}
   const k=1+.25*(perkCount('scavenger')+clsCount('provider')),sc=hasR('scrap');
   if(L.food){const f=Math.round(L.food*k)+(perkCount('forager')?2*perkCount('forager'):0);G.food+=f;items.push({ic:'food',s:'+'+f+' food'});}
   if(L.mats){const m=Math.round(L.mats*k*(sc?1.3:1));G.mats+=m;items.push({ic:'mats',s:'+'+m+' materials'});}
-  if(L.ammo){const a=Math.round(L.ammo*k*(sc?.8:1));G.ammo+=a;items.push({ic:'ammo',s:'+'+a+' ammo'});}
+  if(L.ammo){const a=Math.round(L.ammo*k);G.ammo+=a;items.push({ic:'ammo',s:'+'+a+' ammo'});}
   if(L.surv){if(G.crew.length<maxCrew()){const s=makeSurvivor();G.crew.push(s);G.rescued++;items.push({ic:'surv',s:s.n+' joins ('+CLASSES[s.cls].n+'): '+s.perks.map(p=>PERKS[p].n).join(', ')});}
     else{G.food+=3;items.push({ic:'food',s:'A stranger shares 3 food (no room)'});}}
   if(L.wp){const id=L.fixed&&!G.weapons.includes(L.fixed)?L.fixed:pickWeapon(G.town.tier,G.weapons);if(id){addWeapon(id);items.push({ic:'wp',s:'Weapon: '+wLabel(id)});}else{G.ammo+=20;items.push({ic:'ammo',s:'+20 ammo (no new guns here)'});}}
@@ -1620,7 +1691,7 @@ function searchOne(i){
   if(L.round){G.rs[L.round.k]+=L.round.n;items.push({ic:'ammo',s:L.round.n+' '+ROUNDS[L.round.k].n.toLowerCase()+' rounds'});}
   for(const x of L.xs){G.xs[x.k]+=x.n;items.push({ic:'wp',s:x.n+' '+XNAME[x.k].toLowerCase()});}
   if(L.kit){G.kits[L.kit]++;items.push({ic:'wp',s:'Kit: '+KITS[L.kit].n});}
-  if(L.relic){offerBoon(1);items.push({ic:'relic',s:'A relic lies in the vault'});}
+  if(L.relic){offerBoon(1);items.push({ic:'relic',s:'Gear in the vault'});}
   G.found+=items.length;addLog(BT[b.type].n+': '+(items.length?items.map(x=>x.s).join(', '):'nothing.'));
   return items;
 }
@@ -1633,8 +1704,7 @@ function upkeep(){
   else{
     if(food>=1){food--;G.hunger=0;}else G.hunger++;
     const leave=[];G.crew.forEach((c,i)=>{const n=eatsToday(c,day);if(!n)return;if(food>=n)food-=n;else leave.push(i);});
-    if(hasR('mule')&&G.crew.length>=5&&food>=1)food--;
-    const ate=G.food-food;G.food=food;lines.push({ic:'food',s:'The group ate '+ate+' food. '+G.food+' left.'});
+        const ate=G.food-food;G.food=food;lines.push({ic:'food',s:'The group ate '+ate+' food. '+G.food+' left.'});
     if(leave.length){const names=leave.map(i=>G.crew[i].n);removeCrew(leave);G.deserted+=names.length;lines.push({ic:'surv',s:'No food for '+names.join(' and ')+'. They left.',bad:1});addMorale(-10);}
     if(G.hunger>0){lines.push({ic:'food',s:G.hunger>=3?'You collapse from hunger.':'You went hungry ('+G.hunger+' of 3). Half the hours today.',bad:1});addMorale(-6);}
   }
@@ -1687,7 +1757,7 @@ function renderDay(){
   else T('Food lasts '+fd+' day'+(fd===1?'':'s'),px+10,285,10,'#a89a7e','left','normal');
   T('Noise',px+10,300,10,'#a89a7e','left','normal');for(let i=0;i<3;i++){ctx.fillStyle=i<G.noise?'#c8583c':'rgba(255,255,255,.12)';ctx.fillRect(px+44+i*9,294,7,11);}
   {const ms=moraleState();T(MORALE[ms]+' morale',px+panelW-10,300,10,ms===2?CREAM:ms===1?'#d8a04a':'#d06a50','right','normal');}
-  G.relics.forEach((id,k)=>{const rx=px+10+k*29,ry=313;plate(rx,ry,25,25);T(RELICS[id].n[0],rx+12.5,ry+13.5,13,RELICS[id].curse?'#d8a050':CREAM,'center','stencil');btns.push({x:rx,y:ry,w:25,h:25,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
+  G.relics.forEach((id,k)=>{const rx=px+10+k*29,ry=313;plate(rx,ry,25,25);T(RELICS[id].s,rx+12.5,ry+13.5,10.5,CREAM,'center','stencil');btns.push({x:rx,y:ry,w:25,h:25,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
   btn(px+8,VH-58,panelW-16,48,'Go to next night',pressGo,{line:C.amber,sz:16,sub:plan.length?'carry out the plan':'rest until dark',dis:!!G.ui});
   if(!G.ui&&!tk.length&&!G.repairH&&t.bs.some(b=>!b.searched)&&stateT<8){paper(mx+mw/2-160,VH-40,320,26);T('Tap buildings to tick them for searching',mx+mw/2,VH-26,11.5,INK.txt,'center','normal');}
   if(G.flash&&G.flash.t>0){paper(mx+mw/2-210,VH-46,420,32,'#e2c9b0');T(fitText(G.flash.s,400,12,'normal'),mx+mw/2,VH-29,12,INK.red,'center','normal');}
@@ -1708,19 +1778,18 @@ function renderEvent(u){
 }
 function renderBoon(u){
   const w=590,h=262,m=modalCard(w,h),cw=(w-60)/3;
-  TS('A RELIC',m.x+w/2,m.y+26,20,INK.txt,'center');T('Choose one to carry. It stays with you for the rest of the run.',m.x+w/2,m.y+48,11,INK.dim,'center','normal');
+  TS('GEAR FOUND',m.x+w/2,m.y+26,20,INK.txt,'center');T('Choose one piece of kit. It is yours for the rest of the run.',m.x+w/2,m.y+48,11,INK.dim,'center','normal');
   u.opts.forEach((id,i)=>{const R=RELICS[id],x=m.x+20+i*(cw+10),y=m.y+64;
     ctx.fillStyle='rgba(70,48,24,.1)';ctx.fillRect(x,y,cw,128);ctx.strokeStyle='rgba(60,40,20,.4)';ctx.lineWidth=1;ctx.strokeRect(x,y,cw,128);
-    T(fitText(R.n,cw-12,14,'marker'),x+cw/2,y+17,14,R.curse?INK.red:INK.txt,'center','marker');
+    T(fitText(R.n,cw-12,14,'marker'),x+cw/2,y+17,14,INK.txt,'center','marker');
     wrap(R.d,cw-18,10.5,'normal').slice(0,4).forEach((l,k)=>T(l,x+cw/2,y+40+k*13,10.5,INK.txt,'center','normal'));
-    if(R.c)wrap('Cost: '+R.c,cw-18,10,'normal').slice(0,2).forEach((l,k)=>T(l,x+cw/2,y+100+k*12,10,INK.red,'center','normal'));
     btn(x+10,y+134,cw-20,34,'Take it',()=>takeRelic(id),{sz:13,line:C.amber});});
   btn(m.x+w-92,m.y+8,78,28,'Skip',()=>{G.ui=null;},{sz:12,kind:'tag'});
 }
 function renderRelics(){
-  const n=G.relics.length,h=96+Math.max(1,n)*34,m=modalCard(430,h);TS('RELICS',m.x+215,m.y+28,20,INK.txt,'center');
-  if(!n)T('You carry none yet. Bunkers, depots, bosses and traders hold them.',m.x+215,m.y+64,11,INK.dim,'center','normal');
-  G.relics.forEach((id,k)=>{const R=RELICS[id],y=m.y+60+k*34;T(R.n,m.x+24,y,13,R.curse?INK.red:INK.txt,'left','marker');T(fitText(R.d+(R.c?'  ['+R.c+']':''),380,10.5,'normal'),m.x+24,y+15,10.5,INK.dim,'left','normal');});
+  const n=G.relics.length,h=96+Math.max(1,n)*34,m=modalCard(430,h);TS('GEAR',m.x+215,m.y+28,20,INK.txt,'center');
+  if(!n)T('Nothing yet. Bunkers, depots, bosses and traders hold gear.',m.x+215,m.y+64,11,INK.dim,'center','normal');
+  G.relics.forEach((id,k)=>{const R=RELICS[id],y=m.y+60+k*34;T(R.n,m.x+24,y,13,INK.txt,'left','marker');T(fitText(R.d+(R.c?'  ['+R.c+']':''),380,10.5,'normal'),m.x+24,y+15,10.5,INK.dim,'left','normal');});
   btn(m.x+155,m.y+h-50,120,38,'Close',()=>{G.ui=null;},{sz:14,kind:'tag'});
 }
 function renderModal(){
@@ -1965,14 +2034,14 @@ function spawnZ(force,opt){
   if(!force&&!opt.extra&&d>=2&&Math.random()<1/14&&t!=='dog'&&t!=='crawler')applyAffix(z,pick(Object.keys(AFFIX)));
   N.zs.push(z);if(opt.extra){N.total++;N.spawned++;}else if(!opt.boss)N.spawned++;return z;
 }
-const NIGHT_K=[17,11,1.8],BASE_D=[1,1,2,2,3,3];
+const NIGHT_K=[17,10,1.8],BASE_D=[1,1,2,2,3,3];
 function nightTotal(t){let total=(NIGHT_K[0]+NIGHT_K[1]*t.diff+NIGHT_K[2]*t.diff*t.diff+2*t.nights)*(.85+.3*t.pop);
   total*=1+.15*((t.dang||1)-BASE_D[t.stage]);if(t.tags&&t.tags.includes('quarantine'))total*=1.3;if(t.tags&&t.tags.includes('haven'))total*=.5;
-  if(G.noise)total*=1+.1*G.noise;if(G&&G.relics&&G.relics.includes('bell'))total*=1.2;if(t.final)total*=1.08;return Math.round(total);}
+  if(G.noise)total*=1+.1*G.noise;if(t.final)total*=1.0;return Math.round(total);}
 const AMMO_AUTO=.34,CREW_AMMO=.5;
 function wi(id){if(!N.wi[id])N.wi[id]=wInst(id);return N.wi[id];}
 function wInst(id){
-  const w=WEAPONS[id],a=(G.att&&G.att[id])||{},px=G.pfx&&G.pfx[id],o=Object.assign({},w);o.hsm=w.hsm||2.2;o.sil=!!w.sil;o.wear=1;o.luck=0;
+  const w=WEAPONS[id],a=(G.att&&G.att[id])||{},px=G.pfx&&G.pfx[id],o=Object.assign({},w);o.hsm=w.hsm||2.2;o.sil=!!w.sil;o.wear=1;o.luck=0;{const cn=G.cond&&G.cond[id]!==undefined?G.cond[id]:100;o.dmg*=.85+.15*cn/100;}
   if(a.muzzle==='suppressor'){o.sil=true;o.dmg*=.95;}if(a.muzzle==='comp')o.spr*=.6;
   if(a.optic==='reddot')o.spr*=.8;if(a.optic==='scope'){o.rng*=1.3;o.hsm*=1.15;}
   if(a.mag==='extmag')o.mag=Math.round(o.mag*1.5);if(a.mag==='drum'){o.mag*=2;o.rel*=1.2;}
@@ -1997,14 +2066,13 @@ function startNight(){
   const swarm=dur*.62;for(let i=0;i<Math.floor(total*.14);i++)sched[i]=swarm+rnd(-1.2,1.2);
   sched.sort((a,b)=>a-b);
   const slots=G.load.you.filter(Boolean);if(!slots.some(id=>WEAPONS[id].inf))slots.push('pistol');
-  const pp=defPos(-1),forts=G.forts||[],gen=G.kits.gen>0&&G.mats>=1&&(forts.includes('flood')||G.deploy==='fence');
-  if(gen)G.mats-=1;
+  const pp=defPos(-1),forts=G.forts||[];
   N={t:0,dur,banner:2.8,total,spawned:0,kills:0,heads:0,zs:[],fx:[],bar:G.bar,barMax:t.barMax,shake:0,sched,paused:false,over:0,swarmAt:swarm,warn:0,mlight:0,mx:0,my:0,
     aimP:null,tapBuf:0,slot:0,ammo:G.ammo,ammo0:G.ammo,mats:G.mats,noAmmo:0,saves:0,wi:{},cond:Object.assign({},G.cond),loud:0,
     xs:Object.assign({},G.xs),rs:Object.assign({},G.rs),fires:[],flare:0,alphas:0,drops:[],boon:0,rosary:hasR('rosary'),second:forts.includes('second')?25:0,
-    forts,flood:gen&&forts.includes('flood'),fence:gen&&G.deploy==='fence',turret:G.deploy==='turret'?{cd:0}:null,tower:forts.includes('tower'),gate:forts.includes('gate'),
+    forts,flood:forts.includes('flood'),tower:forts.includes('tower'),gate:forts.includes('gate'),
     boss:t.boss||null,bossDone:false,
-    P:{x:pp.x,y:pp.y,s:SY(pp.y),u:Object.assign({hurt:0},YOU),slots,mags:{},cd:0,rl:0,sw:0,ang:Math.PI,kick:0,jam:{},clr:0},
+    P:{x:pp.x,y:pp.y,s:SY(pp.y),u:Object.assign({hurt:0},YOU),slots,mags:{},cd:0,rl:0,sw:0,ang:Math.PI,kick:0},
     crew:G.crew.map((c,i)=>{let id=G.load.crew[i]||'pistol';if(c.cls==='brawler'&&!WEAPONS[id].melee)id='club';const p=defPos(i),ups=c.ups||[];
       return{i,c:Object.assign({hurt:0},c),id,cur:id,x:p.x,y:p.y,s:SY(p.y),mag:1,cd:rnd(.3,1.2),rl:0,ang:Math.PI,alive:true,fled:false,kick:0,pk:c.perks||[],cls:c.cls,wn:false,saved:false,jam:0,
         uses:0,max:ups.includes('twice')?2:1,want:0,dmgm:(c.cls==='soldier'?1.1:1)*(ups.includes('dmg')?1.1:1),tower:false};}),
@@ -2018,9 +2086,9 @@ function startNight(){
 function syncThrown(){for(const k of['molotov','pipe']){const id=k==='pipe'?'pipebomb':k;if(G.xs[k]>0&&!G.weapons.includes(id))G.weapons.push(id);}}
 function curId(){return N.P.slots[N.slot]||N.P.slots[0];}
 function shoulder(u){return{x:u.x-1.8*u.s,y:u.y-62*u.s};}
-function startReload(){const P=N.P,id=curId(),w=wi(id);if(P.rl>0||P.mags[id]>=w.mag||P.jam[id])return;P.rl=w.rel;P.rlId=id;sfx('reload');}
+function startReload(){const P=N.P,id=curId(),w=wi(id);if(P.rl>0||P.mags[id]>=w.mag)return;P.rl=w.rel;P.rlId=id;sfx('reload');}
 function selectSlot(i){const P=N.P;if(!P.slots[i])return;
-  if(i===N.slot){const id=P.slots[i];if(P.jam[id]&&P.clr<=0){P.clr=.9;sfx('reload');}return;}
+  if(i===N.slot)return;
   if(!canAfford(P.slots[i])){N.noAmmo=1.2;sfx('bad');return;}N.slot=i;P.sw=.35;P.rl=0;N.tapBuf=0;sfx('tap');}
 
 /* ---------- ray / damage ---------- */
@@ -2037,9 +2105,9 @@ function fxText(x,y,s){N.fx.push({k:'txt',x,y,s,life:1.6,max:1.6});}
 function killZ(z,head,hx,hy){
   z.dead=true;z.dying=.001;N.kills++;if(head)N.heads++;sfx('kill');if(z.aff==='alpha')N.alphas=Math.max(0,N.alphas-1);
   for(let i=0;i<12;i++)part(hx,hy,rnd(-110,60),rnd(-170,-20),z.y+rnd(-5,6),'#6e1712',rnd(2,3.4),true);
-  if(z.t==='bloater'||z.aff==='explosive'){explode(z.x,z.y-24*z.s,z.t==='bloater'?72:64,z.t==='bloater'?120:90,{fromZ:z});if(z.x>bxAt(z.y)-70){N.bar-=z.t==='bloater'?11:7;fxText(z.x,z.y-70,'BURST');}}
-  if(z.elite&&!z.boss){const a=ri(5,12);N.ammo+=a;N.drops.push({ic:'ammo',s:'Elite '+AFFIX[z.aff].n.toLowerCase()+': +'+a+' ammo'});if(Math.random()<.35){const p=pick(Object.keys(PARTS));G.parts.push(p);N.drops.push({ic:'wp',s:'Elite drop: '+PARTS[p].n});}if(Math.random()<.1){N.boon++;N.drops.push({ic:'relic',s:'Elite drop: a relic'});}}
-  if(z.boss){fxText(z.x,z.y-90,BOSS_OF[z.boss]?BOSS_OF[z.boss].n+' falls':'It falls');N.shake=10;if(z.boss==='butcher'||z.boss==='choir'){N.bossDone=true;N.boon++;N.drops.push({ic:'relic',s:BOSS_OF[z.boss].n+' is dead: a relic'});const a=ri(25,40);N.ammo+=a;N.drops.push({ic:'ammo',s:'+'+a+' ammo from the lair'});}
+  if(z.t==='bloater'||z.aff==='explosive'){explode(z.x,z.y-24*z.s,z.t==='bloater'?72:64,z.t==='bloater'?120:90,{fromZ:z});if(z.x>bxAt(z.y)-70){N.bar-=z.t==='bloater'?8:6;fxText(z.x,z.y-70,'BURST');}}
+  if(z.elite&&!z.boss){const a=ri(5,12);N.ammo+=a;N.drops.push({ic:'ammo',s:'Elite '+AFFIX[z.aff].n.toLowerCase()+': +'+a+' ammo'});if(Math.random()<.35){const p=pick(Object.keys(PARTS));G.parts.push(p);N.drops.push({ic:'wp',s:'Elite drop: '+PARTS[p].n});}if(Math.random()<.1){N.boon++;N.drops.push({ic:'relic',s:'Elite drop: gear'});}}
+  if(z.boss){fxText(z.x,z.y-90,BOSS_OF[z.boss]?BOSS_OF[z.boss].n+' falls':'It falls');N.shake=10;if(z.boss==='butcher'||z.boss==='choir'){N.bossDone=true;N.boon++;N.drops.push({ic:'relic',s:BOSS_OF[z.boss].n+' is dead: gear'});const a=ri(25,40);N.ammo+=a;N.drops.push({ic:'ammo',s:'+'+a+' ammo from the lair'});}
     if(z.boss==='choir'){for(const q of N.zs)if(q.callT!==undefined&&q.boss!=='choir'){}}}
 }
 function hurtZ(z,d,head,hx,hy,dx,dy,o){
@@ -2065,10 +2133,8 @@ function explode(x,y,r,dmg,o){
 }
 function tdm(){return(hasR('powder')?1.5:1)*(clsCount('trapper')?1.5:1)*(N.gate?2:1);}
 function wearGun(src,id){
-  if(src.noWear)return false;const w=wi(id);if(w.inf&&!w.melee)return false;const a=w.auto?.045:w.melee?.5:.35;
-  N.cond[id]=Math.max(0,(N.cond[id]===undefined?100:N.cond[id])-a*w.wear);
-  if(!hasR('smith')&&N.cond[id]<30&&!w.melee){const pj=(30-N.cond[id])/100*(w.auto?.4:1);if(Math.random()<pj)return true;}
-  return false;
+  if(src.noWear)return;const w=wi(id);if(w.inf&&!w.melee)return;const a=w.auto?.02:w.melee?.2:.14;
+  N.cond[id]=Math.max(0,(N.cond[id]===undefined?100:N.cond[id])-a*w.wear*(hasR('smith')?.5:1));
 }
 function shoot(src,id,ang,opt){
   const w=wi(id),sh=shoulder(src),dx0=Math.cos(ang),dy0=Math.sin(ang),len=muzzleOff(id)*src.s;
@@ -2134,18 +2200,16 @@ function updateNight(dt){
   bossLogic(dt);
   // player
   const P=N.P,id=curId(),w=wi(id);P.cd-=dt;P.sw-=dt;P.u.hurt-=dt;P.kick=Math.max(0,P.kick-dt*9);
-  if(P.clr>0){P.clr-=dt;if(P.clr<=0)P.jam[id]=false;}
   if(P.rl>0){P.rl-=dt;if(P.rl<=0)P.mags[P.rlId]=wi(P.rlId).mag;}
   const aim=BOT&&BOT.ax!==undefined?{x:BOT.ax,y:BOT.ay,on:BOT.fire,tap:BOT.tap}:(N.aimP?{x:N.aimP.x,y:N.aimP.y,on:true}:null);
   if(aim){const sh=shoulder(P);P.ang=Math.atan2(aim.y-sh.y,Math.min(aim.x,sh.x-24)-sh.x);}
-  if(P.jam[id]&&BOT&&P.clr<=0)P.clr=.9;
-  if(aim&&aim.on&&P.cd<=0&&P.rl<=0&&P.sw<=0&&!P.jam[id]&&(w.auto||N.tapBuf>0||aim.tap)){
+  if(aim&&aim.on&&P.cd<=0&&P.rl<=0&&P.sw<=0&&(w.auto||N.tapBuf>0||aim.tap)){
     if(P.mags[id]>0){const rk=roundFor(id);
-      if(payRes(id)){const jam=wearGun(P,id);payRound(id,rk);shoot(P,id,P.ang,{round:rk,tx:aim.x,ty:aim.y});P.mags[id]--;P.cd=1/w.rate;N.tapBuf=0;if(jam){P.jam[id]=true;fxText(P.x,P.y-90*P.s,'JAMMED');sfx('bad');}else if(P.mags[id]<=0)startReload();}
+      if(payRes(id)){wearGun(P,id);payRound(id,rk);shoot(P,id,P.ang,{round:rk,tx:aim.x,ty:aim.y});P.mags[id]--;P.cd=1/w.rate;N.tapBuf=0;if(P.mags[id]<=0)startReload();}
       else{N.noAmmo=1.6;P.cd=.4;N.tapBuf=0;sfx('reload');const sa=P.slots.findIndex(s=>WEAPONS[s].inf);if(sa>=0&&sa!==N.slot)selectSlot(sa);}}
     else startReload();
   }
-  if(P.mags[id]<=0&&P.rl<=0&&!P.jam[id])startReload();
+  if(P.mags[id]<=0&&P.rl<=0)startReload();
   // crew
   const shaken=moraleState()<2;
   for(const c of N.crew){
@@ -2155,23 +2219,17 @@ function updateNight(dt){
     const thr=c.pk.includes('thrifty')?.5:1,cw0=WEAPONS[c.id],cm=c.cls==='brawler'?0:1,want=(cm&&!canAfford(c.id,CREW_AMMO*thr))?'pistol':c.id;
     if(want!==c.cur){c.cur=want;c.mag=wi(want).mag;c.rl=0;}
     const cw=wi(c.cur),quick=c.pk.includes('quick')||c.cls==='marksman',ace=c.cls==='marksman',woundM=(c.wn||c.c.wound)?2:1;c.cd-=dt;
-    if(c.jam>0){c.jam-=dt;continue;}
     if(c.rl>0){c.rl-=dt;if(c.rl<=0)c.mag=cw.mag;continue;}
     if(c.cd>0)continue;
     const rm=cw.melee?1.35:c.tower?1.4:1;let tg=null,ts=-1e9;for(const z of N.zs){if(z.dead||z.x<20)continue;if(c.x-z.x<cw.rng*rm){const s=z.x+((z.t==='screamer'||z.t==='spitter')?220:0)+(z.boss?300:0);if(s>ts){ts=s;tg=z;}}}
     if(tg&&(cm?payRes(c.cur,CREW_AMMO*thr):true)){const sh=shoulder(c),hp=zParts(tg).h,rk=cm?roundFor(c.cur):'std';c.ang=Math.atan2(hp[1]+12*tg.s-sh.y,hp[0]-sh.x);
-      if(cm)payRound(c.cur,rk,CREW_AMMO*thr);const jam=cm?wearGun(c,c.cur):false;
+      if(cm)payRound(c.cur,rk,CREW_AMMO*thr);if(cm)wearGun(c,c.cur);
       shoot(c,c.cur,c.ang,{crew:1,loud:c.pk.includes('loud'),spr:(ace?.9:1.9)*(c.pk.includes('nervous')&&N.zs.length>8?1.6:1),dmg:(ace?1.15:.9)*c.dmgm,round:rk,rngMul:rm,tx:tg.x,ty:tg.y});c.mag--;
-      if(jam){c.jam=1.6;}
       c.cd=(1/(cw.rate*.32)+rnd(.2,.7))*(quick?.8:1)*woundM;if(c.mag<=0)c.rl=cw.rel*1.6*(quick?.5:1);}
   }
   // fire patches and burning
   for(const f of N.fires){f.t-=dt;f.k-=dt;if(f.k<=0){f.k=.4;for(const z of N.zs)if(!z.dead&&Math.hypot(z.x-f.x,(z.y-f.y)*2.2)<f.r){z.burn=Math.max(z.burn,3);hurtZ(z,9,false,z.x,z.y-30*z.s,0,-1,{fire:1,burn:1});}}}
   N.fires=N.fires.filter(f=>f.t>0);
-  // turret and fence
-  if(N.turret){N.turret.cd-=dt;if(N.turret.cd<=0){let tg=null,ts=-1e9;for(const z of N.zs)if(!z.dead&&z.x>20&&z.x>ts){ts=z.x;tg=z;}
-    if(tg&&N.ammo>=.15){N.ammo-=.15;N.turret.cd=.18;const hp=zParts(tg).h;hurtZ(tg,13,false,hp[0],hp[1]+20,1,0,{});N.fx.push({k:'tr',x1:bxAt(260)+10,y1:240,x2:hp[0],y2:hp[1]+20,life:.05,max:.05});sfx('smg');}else N.turret.cd=.3;}}
-  N.fenceT=(N.fenceT||0)-dt;
   // zombies
   for(const z of N.zs){
     if(z.dead){z.dying+=dt;if(z.dying>=.42&&!z.gone){z.gone=true;stamp(()=>{floorBlob(z.x-(z.t==='dog'?0:24)*z.s,z.y,34,'rgba(60,10,8,.75)');drawZombie(z,0,{corpse:true});});}continue;}
@@ -2184,13 +2242,13 @@ function updateNight(dt){
     if(z.x<stop){z.atk=false;z.ph+=dt*(1.6+z.sp*.09);z.x+=spd;}
     else{z.x=Math.min(z.x,stop+1);z.atk=true;z.atkT-=dt;
       if(z.t==='screamer'&&!z.boss){z.callT-=dt;if(z.callT<=0){z.callT=7;for(let k=0;k<2;k++)spawnZ(null,{extra:1,x:-30-rnd(0,30)});fxText(z.x,z.y-90*z.s,'AAAAH');sfx('scream');}}
-      if(z.atkT<=0){const dmg=(z.adm||D.dmg)*(hasR('lamp')?1.3:1);z.atkT=(z.ati||D.atk)*rnd(.9,1.15)*(z.enr?.6:1);if(dmg>0){N.bar-=dmg;sfx('bar');if(Math.random()<.4)sfx('splinter');}
+      if(z.atkT<=0){const dmg=(z.adm||D.dmg);z.atkT=(z.ati||D.atk)*rnd(.9,1.15)*(z.enr?.6:1);if(dmg>0){N.bar-=dmg;sfx('bar');if(Math.random()<.4)sfx('splinter');}
         if(z.t==='spitter')N.fx.push({k:'tr',x1:z.x+20,y1:z.y-40*z.s,x2:bxAt(z.y),y2:z.y-30*z.s,life:.2,max:.2,col:'120,200,60'});
         if(N.forts.includes('spikes')){hurtZ(z,8,false,z.x,z.y-30*z.s,0,-1,{fire:1});if(z.t==='fat'||z.t==='bloater')z.stag=.5;}
         for(let i=0;i<3;i++)part(bxAt(z.y)-2,z.y-rnd(14,40)*z.s,rnd(-70,20),rnd(-90,-10),z.y+rnd(-2,8),pick(['#6a5038','#4e3a28','#8a6a48']),rnd(1.4,2.6),true);
         if((z.weap&&Math.random()<.17)||(z.aff==='infected'&&Math.random()<.1))hitSurvivor();}
       if(N.forts.includes('wire')&&!z.dead){z.hp-=3*dt*(z.big>1?.3:1);if(z.hp<=0)killZ(z,false,z.x,z.y-30*z.s);}
-      if(N.fence&&!z.dead){if(N.fenceT<=0&&Math.random()<.02){}z.hp-=4*dt*(z.big>1?.3:1);if(z.hp<=0)killZ(z,false,z.x,z.y-30*z.s);}}
+      }
     if(z.dead)continue;
     for(const t of N.traps){if(t.used)continue;const dy=Math.abs(z.y-t.y);
       if(t.k==='bear'&&Math.abs(z.x-t.x)<14&&dy<14){t.used=true;z.stuck=z.big>1?1.5:5.5;hurtZ(z,40*tdm(),false,z.x,z.y-10,0,-1,{fire:1});sfx('trap');}
@@ -2215,6 +2273,7 @@ function hitSurvivor(){
   const live=N.crew.filter(c=>c.alive&&!c.tower);if(!live.length)return;const v=pick(live);
   if(v.pk.includes('tough')&&!v.saved){v.saved=true;N.saves++;v.c.hurt=.4;sfx('hit');fxText(v.x,v.y-80*v.s,v.c.n+' shrugs it off');return;}
   if(!v.wn&&!v.c.wound){v.wn=true;woundSurv(v.c);v.c.hurt=.5;sfx('hit');fxText(v.x,v.y-80*v.s,v.c.n+' is wounded');return;}
+  if(hasR('lastr')&&!v.vest){v.vest=true;sfx('hit');v.c.hurt=.5;fxText(v.x,v.y-80*v.s,'the vest stops it');return;}
   v.alive=false;sfx('scream');addMorale(-15-(N.crew.some(c=>c.alive&&c.pk.includes('superstitious'))?10:0));
   stamp(()=>{floorBlob(v.x+20*v.s,v.y,36,'rgba(60,10,8,.8)');ctx.save();ctx.translate(v.x,v.y);ctx.scale(1,.5);ctx.rotate(1.5);drawSurvivor(0,0,v.s,v.c,Math.PI,v.id,0,{});ctx.restore();});
   fxText(v.x,v.y-80*v.s,v.c.n+' is down');
@@ -2225,7 +2284,7 @@ function bossLogic(dt){
   if(N.boss==='butcher'&&!N.bossSpawned&&N.t>=N.bossAt){N.bossSpawned=true;N.warn=2.6;spawnZ('fat',{boss:'butcher',big:1.55,hp:1250*(1+.1*t.diff),adm:6,ati:1.4,x:-60});fxText(120,200,'THE BUTCHER');sfx('scream');}
   if(N.boss==='choir'&&!N.bossSpawned&&N.t>=N.bossAt){N.bossSpawned=true;spawnZ('screamer',{boss:'choir',big:1.25,hp:300*(1+.1*t.diff),x:-60,y:(LANE_T+LANE_B)/2});fxText(120,200,'THE CHOIR');sfx('scream');}
   if(N.boss==='harbor'&&!N.bossSpawned){N.bossSpawned=true;}
-  if(N.boss==='harbor'){if(!N.p2&&N.t>=N.dur*.35){N.p2=true;spawnZ('armored',{boss:'jugg',big:1.45,hp:1100,adm:4,ati:1.4,x:-60});fxText(120,200,'THE JUGGERNAUT');sfx('scream');}
+  if(N.boss==='harbor'){if(!N.p2&&N.t>=N.dur*.35){N.p2=true;spawnZ('armored',{boss:'jugg',big:1.45,hp:900,adm:4,ati:1.5,x:-60});fxText(120,200,'THE JUGGERNAUT');sfx('scream');}
     if(!N.p3&&N.t>=N.dur*.68){N.p3=true;for(let k=0;k<3;k++)spawnZ('bloater',{extra:1,x:-40-k*50});fxText(120,200,'BLOATERS');sfx('scream');}}
   for(const z of N.zs)if(z.boss==='choir'&&!z.dead){z.callT-=dt;if(z.callT<=0){z.callT=15;for(let k=0;k<8;k++)spawnZ(k%3?'normal':'runner',{extra:1,x:-30-k*18});fxText(z.x,z.y-110*z.s,'THE CHOIR CALLS');sfx('scream');}}
 }
@@ -2235,11 +2294,11 @@ function endNight(){
   if(N.mats!==undefined)G.mats=Math.max(0,Math.round(N.mats));
   const lines=[],lostIx=[],lost=[];
   N.crew.forEach(c=>{const g=G.crew[c.i];if(!c.alive){lostIx.push(c.i);lost.push(c.c.n);}else if(g){if(c.wn)woundSurv(g);g.xp=(g.xp||0)+(hasR('tags')?2:1);}});
-  const broken=[];for(const id of Object.keys(G.cond))if(WEAPONS[id]&&WEAPONS[id].melee&&!WEAPONS[id].auto&&id!=='club'&&G.cond[id]<=0)broken.push(id);
+  const broken=[];
   removeCrew(lostIx);G.lost+=lost.length;
   for(const tr of N.traps)if(tr.used){G.traps[tr.k]=Math.max(0,G.traps[tr.k]-1);const ix=G.placed.indexOf(tr.src);if(ix>=0)G.placed.splice(ix,1);}
   t.nights++;G.nightsWon++;
-  G.noise=Math.min(3,G.noise+Math.min(2,Math.floor(N.loud/300))+(N.crew.some(c=>c.alive&&c.pk.includes('loud'))?1:0)+(hasR('stim')?1:0));
+  G.noise=Math.min(3,G.noise+Math.min(2,Math.floor(N.loud/300))+(N.crew.some(c=>c.alive&&c.pk.includes('loud'))?1:0));
   if(lost.length===0)addMorale(8);
   if(N.boon)offerBoon(N.boon);
   lines.push('Put to rest: '+N.kills+'  /  headshots: '+N.heads+'  /  ammo used: '+used);
@@ -2282,8 +2341,7 @@ function renderNight(tm){
   for(const c of N.crew)if(c.alive)L.push({y:c.y,f:()=>{if(c.tower){ctx.fillStyle='#5a4430';ctx.fillRect(c.x-18*c.s,c.y-30*c.s,36*c.s,5*c.s);ctx.fillRect(c.x-16*c.s,c.y-26*c.s,3*c.s,26*c.s);ctx.fillRect(c.x+13*c.s,c.y-26*c.s,3*c.s,26*c.s);}drawSurvivor(c.x,c.y-(c.tower?30*c.s:0),c.s,c.c,c.ang,c.cur||c.id,tm,{rl:c.rl,kick:c.kick});}});
   lanternItem(L,tm);
   for(const f of N.fires)L.push({y:f.y,f:()=>{const a=clamp(f.t/1.2,0,1);for(let k=0;k<5;k++){const fx=f.x+Math.sin(tm*7+k*2)*f.r*.6,fy=f.y-4-((tm*30+k*17)%24);ctx.fillStyle='rgba('+(k%2?'255,170,50':'230,90,30')+','+(.55*a)+')';ctx.beginPath();ctx.ellipse(fx,fy,6-k*.4,9-k,0,0,7);ctx.fill();}}});
-  if(N.turret)L.push({y:250,f:()=>drawTurret(bxAt(250)+12,250,tm)});
-  if(N.forts.includes('wire')||N.fence)L.push({y:LANE_B+30,f:()=>drawFortLines()});
+  if(N.forts.includes('wire'))L.push({y:LANE_B+30,f:()=>drawFortLines()});
   drawList(L);
   for(const f of N.fx)if(f.k==='p'){ctx.fillStyle=f.col;ctx.fillRect(f.x,f.y,f.sz,f.sz);}
   ctx.drawImage(S.lt,0,0,VW,VH);
@@ -2310,22 +2368,16 @@ function renderNightHUD(tm){
   const pc={x:VW-PADR-20,y:28};hudPanel(pc.x-20,8,40,40);ctx.fillStyle=C.txt;ctx.fillRect(pc.x-5,pc.y-6,3.4,12);ctx.fillRect(pc.x+1.6,pc.y-6,3.4,12);
   btns.push({x:pc.x-24,y:0,w:48,h:56,fn:()=>{N.paused=true;}});
   const ns=P.slots.length,right=VW-PADR-48,avail=right-(PADL+310),sw=Math.min(140,(avail-6*(ns-1))/ns);
-  P.slots.forEach((id,i)=>{const x=right-(ns-i)*(sw+6),y=8,w=wi(id),W0=WEAPONS[id],act=i===N.slot,dry=!canAfford(id),jam=P.jam[id],rk=roundFor(id);
+  P.slots.forEach((id,i)=>{const x=right-(ns-i)*(sw+6),y=8,w=wi(id),W0=WEAPONS[id],act=i===N.slot,dry=!canAfford(id),rk=roundFor(id);
     plate(x,y,sw,40);if(act){ctx.fillStyle='rgba(200,150,60,.85)';ctx.fillRect(x+3,y+4,4,32);sprayLine(x+10,y+37,x+sw-12,y+36,1.6,'rgba(210,160,70,.7)');}
     T(fitText(sw<110?SHORT[id]:wLabel(id),sw-(sw<100?16:44),12,'stencil'),x+12,y+12,12,dry?'#9a6a5a':act?'#e0b060':'#cfc6b2','left','stencil');if(sw>=100)T(rk!=='std'?ROUNDS[rk].l:W0.melee?'MELEE':w.auto?'AUTO':'TAP',x+sw-9,y+12,9,rk!=='std'?'#e0b060':'#8f8a80','right','normal');
     const mg=P.mags[id],rel=act&&P.rl>0,k2=W0.res;
-    if(jam)T(act?'JAMMED - tap':'JAMMED',x+12,y+29,11,'#d8664c','left','stencil');
-    else if(dry)T('NO AMMO',x+12,y+29,11,'#d8664c','left','stencil');
+    if(dry)T('NO AMMO',x+12,y+29,11,'#d8664c','left','stencil');
     else if(W0.melee)T(N.cond[id]!==undefined?'wear '+Math.round(100-N.cond[id])+'%':'ready',x+12,y+29,11,'#e6dcc6','left','normal');
     else if(k2&&k2!=='mats')T(Math.floor(N.xs[k2])+' '+XNAME[k2].toLowerCase(),x+12,y+29,11,'#e6dcc6','left','normal');
     else if(w.mag<=12&&!w.aoe){const bw=Math.min(9,(sw-24)/w.mag);for(let k=0;k<w.mag;k++){const bx=x+12+k*bw,full=k<mg;ctx.fillStyle=full?'#b08a40':'rgba(255,255,255,.08)';ctx.fillRect(bx,y+24,bw-3,9);if(full){ctx.fillStyle='#d8b060';ctx.beginPath();ctx.moveTo(bx,y+24);ctx.lineTo(bx+(bw-3)/2,y+20.5);ctx.lineTo(bx+bw-3,y+24);ctx.fill();ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(bx+bw-4.2,y+24,1.2,9);}}}
     else T(rel?'reloading':mg+' / '+w.mag,x+12,y+29,12,'#e6dcc6','left','normal');
     btns.push({x,y:0,w:sw,h:56,fn:()=>selectSlot(i)});});
-  // survivor ability buttons
-  N.crew.forEach((c,i)=>{if(!AUTO_WHEN[c.cls])return;const x=PADL+i*46,y=VH-52,ready=c.alive&&c.uses<c.max&&moraleState()>=2&&!c.fled;
-    ctx.globalAlpha=c.alive?1:.4;plate(x,y,40,40);TS(CLASSES[c.cls].a.slice(0,1),x+20,y+17,17,ready?'#e0b060':'#6a655b','center');T(fitText(c.c.n,38,8,'normal'),x+20,y+32,8,c.alive?(c.wn||c.c.wound?'#d8664c':'#bdb49a'):'#8a8070','center','normal');
-    if(ready&&c.want>0){ctx.strokeStyle='rgba(224,176,96,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+20,y+20,18,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(c.want/2.5,0,1));ctx.stroke();}
-    ctx.globalAlpha=1;btns.push({x,y,w:40,h:40,fn:()=>{if(!useAbility(c))sfx('bad');}});});
   {const b=N.zs.find(z=>z.boss&&!z.dead);if(b){const bw=240,bx=VW/2-bw/2+30;plate(bx-6,54,bw+12,26);bar(bx,66,bw,8,b.hp/b.max,'#a8463a','rgba(0,0,0,.6)');T((BOSS_OF[b.boss]?BOSS_OF[b.boss].n:'The Juggernaut').toUpperCase(),VW/2+30,60,9.5,'#d8c8a8','center','stencil');}
    else if(N.boss==='harbor'){const bw=240,bx=VW/2-bw/2+30;plate(bx-6,54,bw+12,26);bar(bx,66,bw,8,clamp(N.t/N.dur,0,1),'#7a9a8a','rgba(0,0,0,.6)');T('BOATS LOADING',VW/2+30,60,9.5,'#d8c8a8','center','stencil');}}
   if(N.flare>0){ctx.fillStyle='rgba(255,230,170,'+Math.min(.1,N.flare*.02)+')';ctx.fillRect(0,0,VW,VH);}
@@ -2467,7 +2519,7 @@ function frame(ts){
 loadSave();loadFonts();
 window.__dh={get G(){return G;},get N(){return N;},get state(){return state;},set state(v){setState(v);},get M(){return M;},get PG(){return PG;},
   mk:makeTown,newGame,toPrep,startNight,doTravel,openWorld,autoLoadout,validateLoad,placeTrap,trapLeft,trapOk,endNight,upkeep,pressGo,runDay,runDayNow,repairPlus,repairMinus,
-  moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
+  maxCrew,revealAhead,pickEvent,queueRoadEvents,queueTownEvent,queueDawnEvent,moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
   assignWeapon,unassign,holderOf,canHold,freeHours,dayHours,tickedHours,travelCost,outRoutes,routeOk,canTravel,maxRepairH,repairRate,foodDays,eatersOn,nightTotal,ammoCost,
   update(dt){if(state==='day'&&G)updateDay(dt);if(state==='night'&&N)updateNight(dt);},
   searchNow(i){return searchOne(i);},tick(i){mapTapIndex(i);},setBot(b){BOT=b;},zHead(z){return zParts(z).h;},

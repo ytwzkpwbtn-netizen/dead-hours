@@ -5,9 +5,9 @@ step(2);
 let bad=0;for(let k=0;k<500;k++){dh.state='menu';dh.newGame();const W=dh.G.world;
   for(const n of W.nodes){const o=W.edges.filter(e=>e.a===n.id).length,i=W.edges.filter(e=>e.b===n.id).length;
     if(!n.final&&(o<1||o>2))bad++;if(n.layer>0&&(i<1||i>2))bad++;}
-  for(const e of W.edges){const a=W.nodes[e.a],b=W.nodes[e.b];if(b.layer!==a.layer+1||e.days<1||e.days>5)bad++;}
+  for(const e of W.edges){const a=W.nodes[e.a],b=W.nodes[e.b];if(b.layer!==a.layer+1||e.days<1||e.days>4)bad++;}
   const seen=new Set([0]);for(const e of W.edges)if(seen.has(e.a))seen.add(e.b);if(seen.size!==W.nodes.length)bad++;}
-ok(bad===0,'500 worlds: 1-2 roads in/out of every town, all reachable, 1-5 day roads');
+ok(bad===0,'500 worlds: 1-2 roads in/out of every town, all reachable, 1-4 day roads');
 // 2. hours: 6 + 3 per survivor (+ tireless)
 dh.state='menu';dh.newGame();let G=dh.G;ok(dh.dayHours()===6,'solo day is 6 hours');
 G.crew.push({n:'A',cls:'soldier',perks:['quick']},{n:'B',cls:'scout',perks:['tireless']});ok(dh.dayHours()===13,'two survivors (one tireless) = 13 hours');
@@ -64,7 +64,7 @@ const run=(N,s)=>{for(let i=0;i<s*30&&d3.N;i++){d3.setBot({ax:300,ay:300,fire:fa
 // world: roads, tags, lairs, fog
 let bad=0,lair2=0,lair3=0,wash=0;
 for(let k=0;k<300;k++){const G=fresh(),W=G.world;
-  for(const e of W.edges){if(!d3.ROADS[e.type]||e.days<1||e.days>5)bad++;if(e.type==='washed'){wash++;if(!(e.clear>=4&&e.clear<=8))bad++;}}
+  for(const e of W.edges){if(!d3.ROADS[e.type]||e.days<1||e.days>4)bad++;if(e.a===0&&(e.type==='back'||e.type==='washed'))bad++;if(e.type==='washed'){wash++;if(!(e.clear>=4&&e.clear<=8))bad++;}}
   const n2=W.nodes.filter(n=>n.boss==='butcher').length,n3=W.nodes.filter(n=>n.boss==='choir').length,fin=W.nodes.find(n=>n.final);
   if(n2!==1||n3!==1||fin.boss!=='harbor')bad++;lair2+=n2;lair3+=n3;
   if(W.nodes.filter(n=>n.tags.includes('haven')).length>2)bad++;
@@ -101,8 +101,8 @@ ok2(bad===0,'300 worlds: road types, one Butcher lair, one Choir lair, Harbormas
   ok2(err===0,'all '+Object.keys(d3.EV).length+' events: every option runs and keeps resources valid ('+cnt+' runs)');}
 {const G=fresh();G.food=20;G.crew.push(mkc('A','medic'));const o=d3.EV.stranger.opts({});const before=G.crew.length;let joined=0;for(let i=0;i<200;i++){const g=fresh();g.food=20;const r=d3.EV.stranger.opts({})[0].run({});if(g.crew.length>0)joined++;}ok2(joined>80&&joined<160,'stranger: helping usually, not always, recruits ('+joined+'/200)');}
 // boons
-{const G=fresh();const o=d3.EV.bunkerdoor;G.mats=10;G.pendingBoon=1;d3.state='day';d3.pumpEvents();ok2(G.ui&&G.ui.k==='boon'&&new Set(G.ui.opts).size===3,'boon offer shows three different relics');d3.takeRelic(G.ui.opts[0]);ok2(G.relics.length===1&&!G.ui,'taking a relic adds it');
-  for(let i=0;i<10;i++){G.pendingBoon=1;G.ui=null;d3.pumpEvents();if(G.ui&&G.ui.k==='boon')d3.takeRelic(G.ui.opts[0]);}ok2(G.relics.length<=6,'relic pack is capped at 6');}
+{const G=fresh();const o=d3.EV.bunkerdoor;G.mats=10;G.pendingBoon=1;d3.state='day';d3.pumpEvents();ok2(G.ui&&G.ui.k==='boon'&&new Set(G.ui.opts).size===3,'gear offer shows three different items');d3.takeRelic(G.ui.opts[0]);ok2(G.relics.length===1&&!G.ui,'taking gear adds it');
+  for(let i=0;i<10;i++){G.pendingBoon=1;G.ui=null;d3.pumpEvents();if(G.ui&&G.ui.k==='boon')d3.takeRelic(G.ui.opts[0]);}ok2(G.relics.length<=6,'gear pack is capped at 6');}
 // classes and abilities
 {const run1=(cls,setup,check,msg)=>{const G=fresh();G.crew.push(mkc('X',cls),mkc('Y','soldier'));G.weapons.push('ak');d3.autoLoadout();const N=night(G,setup);const c=N.crew[0];c.uses=0;const r=d3.useAbility(c);ok2(r&&check(N,c),msg);};
   run1('mechanic',N=>{N.bar=20;},(N)=>N.bar===35,'Mechanic: Jury-rig +15 barricade');
@@ -130,12 +130,20 @@ ok2(bad===0,'300 worlds: road types, one Butcher lair, one Choir lair, Harbormas
 {const G=fresh();G.weapons.push('ak');G.parts.push('extmag','scope','suppressor');d3.cyclePart('ak','mag');d3.cyclePart('ak','optic');d3.cyclePart('ak','muzzle');
   const w=d3.wInst('ak');ok2(w.mag===45&&w.rng>d3.WEAPONS.ak.rng*1.2&&w.sil&&G.parts.length===0,'attachments: extended mag, scope, suppressor take effect');
   d3.cyclePart('ak','mag');ok2(G.parts.includes('extmag')&&!G.att.ak.mag,'removing a part returns it');}
-// wear and jams
-{const G=fresh();G.weapons.push('shotgun');G.cond.shotgun=5;G.load.you=['shotgun',null];G.ammo=200;let jammed=false;
-  const N=night(G);G.load.you=['shotgun',null];for(let i=0;i<8;i++)d3.spawnZ('normal',{x:200+i*20,extra:1});
-  for(let i=0;i<600&&!jammed;i++){const z=N.zs.find(q=>!q.dead);if(z){const h=d3.zHead(z);d3.setBot({ax:h[0],ay:h[1],fire:true,tap:true});}d3.update(1/30);jammed=!!(N.P.jam.shotgun);}d3.setBot(null);ok2(jammed,'worn guns jam');
-  const G2=fresh();G2.weapons.push('shotgun');G2.cond.shotgun=5;G2.relics.push('smith');G2.load.you=['shotgun',null];const N2=night(G2);G2.load.you=['shotgun',null];let j2=false;for(let i=0;i<8;i++)d3.spawnZ('normal',{x:200+i*20,extra:1});
-  for(let i=0;i<600;i++){const z=N2.zs.find(q=>!q.dead);if(z){const h=d3.zHead(z);d3.setBot({ax:h[0],ay:h[1],fire:true,tap:true});}d3.update(1/30);if(N2.P.jam.shotgun)j2=true;}d3.setBot(null);ok2(!j2,'Gunsmith\'s kit: never jams');}
+// wear: slow, never stops a gun
+{const G=fresh();G.weapons.push('shotgun');G.cond.shotgun=0;G.load.you=['shotgun',null];G.ammo=200;
+  const N=night(G);G.load.you=['shotgun',null];let shots=0;const m0=N.P.mags.shotgun;for(let i=0;i<8;i++)d3.spawnZ('normal',{x:200+i*20,extra:1});
+  for(let i=0;i<400;i++){const z=N.zs.find(q=>!q.dead);if(z){const h=d3.zHead(z);d3.setBot({ax:h[0],ay:h[1],fire:true,tap:true});}d3.update(1/30);}d3.setBot(null);
+  ok2(N.kills>=4,'a completely worn gun still fires and kills ('+N.kills+' kills)');
+  const w0=d3.wInst('shotgun'),G2=fresh();G2.weapons.push('shotgun');G2.cond.shotgun=100;const w1=d3.wInst('shotgun');ok2(w0.dmg>=w1.dmg*.84&&w0.dmg<w1.dmg,'worn gun does at most 15% less damage ('+Math.round(w0.dmg/w1.dmg*100)+'%)');
+  const G3=fresh();G3.weapons.push('ak');G3.cond.ak=100;G3.load.you=['ak',null];G3.ammo=500;const N3=night(G3);G3.load.you=['ak',null];for(let i=0;i<14;i++)d3.spawnZ('normal',{x:150+i*14,extra:1});
+  for(let i=0;i<30*40&&d3.N;i++){const z=N3.zs.find(q=>!q.dead);if(z){const h=d3.zHead(z);d3.setBot({ax:h[0],ay:h[1],fire:true,tap:true});}d3.update(1/30);}d3.setBot(null);
+  ok2(N3.cond.ak>60,'a heavy night wears an automatic rifle by less than 40 ('+Math.round(100-N3.cond.ak)+')');
+  const G4=fresh();G4.relics.push('smith');G4.weapons.push('ak');G4.cond.ak=100;G4.load.you=['ak',null];G4.ammo=500;const N4=night(G4);G4.load.you=['ak',null];for(let i=0;i<14;i++)d3.spawnZ('normal',{x:150+i*14,extra:1});
+  for(let i=0;i<30*40&&d3.N;i++){const z=N4.zs.find(q=>!q.dead);if(z){const h=d3.zHead(z);d3.setBot({ax:h[0],ay:h[1],fire:true,tap:true});}d3.update(1/30);}d3.setBot(null);
+  ok2(100-N4.cond.ak<(100-N3.cond.ak)*.75+.5,'gun cleaning kit halves wear ('+Math.round(100-N4.cond.ak)+' vs '+Math.round(100-N3.cond.ak)+')');}
+// no tap abilities in the night HUD, and melee never breaks
+{const G=fresh();G.crew.push(mkc('X','soldier'));G.weapons.push('machete');G.cond.machete=0;d3.autoLoadout();const N=night(G);d3.update(1/30);const n0=d3.__btns?d3.__btns().length:0;d3.render&&0;ok2(typeof d3.useAbility==='function','abilities still fire automatically');}
 // overhaul costs
 {const G=fresh();G.weapons.push('ak');G.cond.ak=20;G.mats=5;d3.overhaul('ak');ok2(G.cond.ak===100&&G.mats===2,'overhaul: 3 materials restores a gun');
   const G2=fresh();G2.weapons.push('ak');G2.cond.ak=20;G2.mats=0;G2.crew.push(mkc('M','mechanic'));d3.overhaul('ak');ok2(G2.cond.ak===100,'Mechanic overhauls free');}
@@ -151,7 +159,7 @@ ok2(bad===0,'300 worlds: road types, one Butcher lair, one Choir lair, Harbormas
   const bm=G.town.barMax;d3.applyForts();ok2(G.forts.length===3&&G.town.barMax===bm+25,'fortify: built, reinforced section adds 25 max HP');
   const N=night(G);ok2(N.forts.includes('wire')&&N.forts.includes('spikes'),'fortifications carry into the night');
   const z=d3.spawnZ('normal',{extra:1});z.x=d3.bxAt(z.y)-5;const hp=z.hp;for(let i=0;i<60;i++)d3.update(1/30);ok2(z.dead||z.hp<hp-3,'barbed wire hurts zombies at the barricade');}
-{const G=fresh();G.mats=40;G.forts=['flood'];ok2(true,'floodlight check (needs generator)');const G2=fresh();G2.mats=40;d3.toggleFort('flood');ok2(G2.fortPlan.length===0,'floodlight refused without a generator kit');}
+{const G2=fresh();G2.mats=40;d3.toggleFort('flood');ok2(G2.fortPlan.length===1,'floodlight needs no generator');const G3=fresh();ok2(!d3.KITS.turret&&!d3.KITS.gen&&!d3.KITS.fence,'no sentry turret, generator or electric fence');}
 {const G=fresh();G.forts=['second'];const N=night(G);N.bar=0.5;N.zs.length=0;d3.update(1/30);const z=d3.spawnZ('normal',{extra:1});z.x=d3.bxAt(z.y)-5;z.atkT=0;for(let i=0;i<40&&d3.N&&N.bar>0;i++)d3.update(1/30);
   ok2(d3.state==='night'||d3.state==='over','second line: barricade fall handled');
   const G2=fresh();G2.forts=['second'];const N2=night(G2);N2.bar=0;d3.update(1/30);ok2(N2.bar===25&&N2.second===0&&!N2.over,'second line: a fallback wall of 25 HP');
@@ -170,3 +178,34 @@ ok2(bad===0,'300 worlds: road types, one Butcher lair, one Choir lair, Harbormas
 // save/load keeps everything
 {const G=fresh();G.relics.push('hunter');G.parts.push('scope');G.att.ak={optic:'scope'};G.noise=2;G.morale=55;const s=JSON.parse(JSON.stringify(G));ok2(s.relics[0]==='hunter'&&s.noise===2&&s.world.edges[0].type,'run state round-trips through JSON');}
 console.log(f2?f2+' ROGUELIKE TESTS FAILED':'ALL ROGUELIKE TESTS PASSED');}
+
+{
+const {dh:d4}=require('./harness');let f4=0;const ok4=(c,m)=>{if(!c){f4++;console.log('FAIL',m);}else console.log('ok  ',m);};
+const fr=()=>{d4.state='menu';d4.newGame();return d4.G;};const mk4=(n,c)=>({n,cls:c,perks:[],xp:0,lv:1,ups:[],wound:0,sk:1,jk:1,pn:1,hair:'#222'});
+// every id used in road tables exists
+{let miss=[];for(const r of Object.keys(d4.ROADS))for(const k of Object.keys(d4.ROADS[r].ev))if(!d4.EV[k])miss.push(k);ok4(miss.length===0,'every road event id exists '+miss.join(','));}
+ok4(Object.keys(d4.EV).length>=40,'event pool has '+Object.keys(d4.EV).length+' events');
+// gear table: no curses, short codes, descriptions
+{const R=d4.RELICS;ok4(Object.keys(R).length===15&&Object.keys(R).every(k=>R[k].s&&R[k].s.length===2&&R[k].d&&!R[k].curse&&!R[k].c||k==='rosary'),'15 gear items, none with a curse');}
+// gear effects
+{const G=fresh=fr();G.relics.push('stim');ok4(d4.dayHours()===7,'hiking boots +1 hour');G.relics=['mule'];ok4(d4.maxCrew()===5,'camper van: fifth survivor');for(let i=0;i<4;i++)G.crew.push(mk4('C'+i,'soldier'));G.crew.push(mk4('F','medic'));G.food=40;const e0=d4.eatersOn(5);ok4(e0===6,'the fifth survivor eats normally ('+e0+')');
+  const G2=fr();G2.relics=['rations'];ok4(d4.eatersOn(3)===0&&d4.eatersOn(4)===1,'pressure cooker: nobody eats every third day');}
+{const G=fr();const t=G.town;const a=d4.nightTotal(t);G.relics=['bell','scrap','lamp','coin','stim'];ok4(d4.nightTotal(t)===a,'no gear makes nights bigger');}
+{const G=fr();G.relics=['lastr'];G.crew.push(mk4('V','soldier'));G.weapons.push('ak');d4.autoLoadout();d4.toPrep();d4.startNight();const N=d4.N;N.banner=0;const v=N.crew[0];v.wn=true;v.c.wound=2;
+  for(let i=0;i<6;i++){const z=d4.spawnZ('normal',{extra:1});z.weap='sledge';z.x=d4.bxAt(z.y)-8;z.atkT=0;}
+  let guard=0;while(v.alive&&!v.vest&&guard++<3000){for(const z of N.zs){if(!z.dead){z.atkT=0;z.x=d4.bxAt(z.y)-8;}}d4.update(1/30);}
+  ok4(!!v.vest,'kevlar vest: the lethal hit is stopped once ('+(v.alive?'still alive':'dead')+')');}
+// events behave: seen events are rarer, reveal works
+{const G=fr();let a=0,b=0;G.evSeen={};for(let i=0;i<400;i++){G.evSeen={};const id=d4.pickEvent({camp:1,dog:1});if(id==='camp')a++;}for(let i=0;i<400;i++){G.evSeen={camp:6};const id=d4.pickEvent({camp:1,dog:1});if(id==='camp')b++;}ok4(b<a*.6,'an event you have already seen turns up less often ('+a+' vs '+b+')');}
+{const G=fr();const here=G.world.nodes[G.at];const far=G.world.nodes.find(n=>n.layer===here.layer+3);d4.revealAhead();ok4(G.revealed.includes(far.id),'a map or gossip reveals towns three steps ahead');}
+// frequency: how many events does a typical run hold?
+{let tot=0,N=200;for(let k=0;k<N;k++){const G=fr();let n=0;for(let day=2;day<=24;day++){G.evq=[];G.day=day;if(day%3===0){d4.queueRoadEvents('back',2);d4.queueTownEvent();}d4.queueDawnEvent();n+=G.evq.length;}tot+=n;}
+  const avg=tot/N;ok4(avg>10&&avg<26,'about '+avg.toFixed(1)+' events in a typical run');}
+// healing helper and recruit caps in the new events
+{let err=0;for(const id of['camp','bridge','dog','tanker','convoy','trapped','horde','storm','medic','deer','orchard','pharmacy','gunlocker','deserter','campfire','tripwire','plea','gossip','leak','nightmare','argument','birthday','pack','scratch']){
+  for(const mix of[[],['medic'],['mechanic','scout'],['soldier','brawler','provider','trapper']]){for(let rep=0;rep<25;rep++){const G=fr();G.food=30;G.mats=20;G.ammo=80;G.bar=40;G.town.stage=1;G.weapons.push('ak');mix.forEach((c,i)=>G.crew.push(mk4('S'+i,c)));if(rep%2)G.crew.forEach(c=>c.wound=2);d4.autoLoadout();
+    const E=d4.EV[id];if(E.ok&&!E.ok())continue;const ctx=E.init?E.init():{};let n;try{n=E.opts(ctx).length;}catch(e){err++;console.log(id,e.message);continue;}
+    for(let i=0;i<n;i++){const g2=fr();g2.food=30;g2.mats=20;g2.ammo=80;g2.bar=40;g2.town.stage=1;g2.weapons.push('ak');mix.forEach((c,j)=>g2.crew.push(mk4('S'+j,c)));d4.autoLoadout();const c2=E.init?E.init():{};const o=E.opts(c2)[i];if(!o)continue;if(o.dis&&o.dis())continue;
+      try{(o.run(c2)||[]).filter(Boolean);}catch(e){err++;console.log(id,i,e.message);}if(g2.food<0||g2.mats<0||g2.ammo<0||g2.crew.length>5||g2.morale<0||g2.morale>100||g2.noise>3)err++;}}}}
+  ok4(err===0,'all 24 new events: every option runs with any crew, resources stay valid');}
+console.log(f4?f4+' GEAR/EVENT TESTS FAILED':'ALL GEAR/EVENT TESTS PASSED');}

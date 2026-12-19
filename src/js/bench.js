@@ -33,7 +33,8 @@ function renderBench(){
     T(wLabel(id),px,m.y+66,16,INK.red,'left','marker');T(W0.auto?'automatic':W0.melee?'melee':'one tap per shot',px+320,m.y+66,10.5,INK.dim,'right','normal');
     const c=condOf(id);T('Condition',px,m.y+92,10.5,INK.dim,'left','normal');ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(px+62,m.y+87,120,9);ctx.fillStyle=c<30?'#a8463a':c<65?'#b08a40':'#7a8a4a';ctx.fillRect(px+62,m.y+87,120*c/100,9);T(Math.round(c)+'%',px+190,m.y+92,10.5,INK.txt,'left','normal');
     btn(px+232,m.y+78,100,26,c>=100?'Sound':freeFix()?'Overhaul (free)':'Overhaul (3)',()=>overhaul(id),{sz:11,kind:'tag',dis:c>=100||(!freeFix()&&G.mats<3)});
-    if(G.pfx[id])T('Prefix: '+PFX[G.pfx[id]].n+' - '+({rusty:'less damage, wears faster',tuned:'fires 15% faster',heavy:'+20% damage, slower',lucky:'10% chance of double damage'})[G.pfx[id]],px,m.y+118,10.5,INK.dim,'left','normal');
+    T('Worn guns still work, just up to 15% softer.',px,m.y+106,9,INK.dim,'left','normal');
+    if(G.pfx[id])T('Prefix: '+PFX[G.pfx[id]].n+' - '+({rusty:'less damage, wears faster',tuned:'fires 15% faster',heavy:'+20% damage, slower',lucky:'10% chance of double damage'})[G.pfx[id]],px,m.y+122,10.5,INK.dim,'left','normal');
     T('PARTS (tap a slot to change)',px,m.y+142,10.5,INK.red,'left','marker');
     SLOTS.forEach((s,k)=>{const x=px+(k%2)*168,y=m.y+152+Math.floor(k/2)*42,cur=(G.att[id]||{})[s],have=uniqueParts(s).length;
       plate(x,y,160,36);T(s.toUpperCase(),x+10,y+9,8,'#9a958a','left','normal');T(cur?PARTS[cur].n:(have?'empty (tap)':'empty'),x+10,y+25,11.5,cur?'#ece4d0':'#8a8478','left','stencil');if(cur)T(fitText(PARTS[cur].d,70,8.5,'normal'),x+154,y+25,8.5,'#a8a090','right','normal');
@@ -56,13 +57,11 @@ function toggleFort(k){
   if(st==='planned'){G.fortPlan.splice(G.fortPlan.indexOf(k),1);sfx('tap');return;}
   const F=FORTS[k];
   if(G.forts.length+G.fortPlan.length>=MAX_FORTS){flash('A shelter can hold only '+MAX_FORTS+' fortifications.');return;}
-  if(F.needs&&!G.kits[F.needs]){flash('The '+F.n.toLowerCase()+' needs a '+KITS[F.needs].n.toLowerCase()+'.');return;}
   if(F.h>freeHours()){flash('Not enough hours: '+F.n.toLowerCase()+' takes '+F.h+'.');return;}
   if(plannedMats()+F.m>G.mats){flash('Not enough materials: '+F.n.toLowerCase()+' costs '+F.m+'.');return;}
   G.fortPlan.push(k);sfx('bar');
 }
 function applyForts(){const done=[];for(const k of G.fortPlan){const F=FORTS[k];if(G.mats<F.m)continue;G.mats-=F.m;G.forts.push(k);if(k==='reinforce'){G.town.barMax+=25;G.bar+=25;}done.push(F.n);addLog('Built: '+F.n+'.');}G.fortPlan=[];return done;}
-function setDeploy(k){G.deploy=G.deploy===k?null:k;sfx('tap');}
 function renderFort(){
   const w=520,rows=Object.keys(FORTS),h=96+rows.length*34+86,m=modalCard(w,Math.min(h,VH-6));
   TS('FORTIFY THE SHELTER',m.x+w/2,m.y+24,18,INK.txt,'center');T('Up to '+MAX_FORTS+' per shelter. Built when you press Go to next night.',m.x+w/2,m.y+42,10.5,INK.dim,'center','normal');
@@ -72,10 +71,6 @@ function renderFort(){
     T(st==='built'?'built':st==='planned'?'planned - tap to cancel':F.m+' mats, '+F.h+'h',m.x+w-24,y+16,10.5,st==='built'?'#4a6a30':st==='planned'?INK.red:INK.txt,'right','normal');
     btns.push({x:m.x+16,y,w:w-32,h:31,fn:()=>toggleFort(k)});});
   const ky=m.y+60+rows.length*34;T('KITS',m.x+20,ky+6,10.5,INK.red,'left','marker');
-  const owned=Object.keys(KITS).filter(k=>G.kits[k]>0);
-  if(!owned.length)T('None yet. Depots, checkpoints and hardware stores sometimes hold them.',m.x+70,ky+6,10.5,INK.dim,'left','normal');
-  owned.forEach((k,i)=>{const x=m.x+70+i*108;if(k==='prefab')T('Prefab x'+G.kits.prefab+' (used on arrival)',x,ky+6,10,INK.dim,'left','normal');
-    else if(k==='gen')T('Generator ready',x,ky+6,10,INK.dim,'left','normal');
-    else btn(x,ky-8,100,28,KITS[k].n+(G.deploy===k?' ON':''),()=>setDeploy(k),{sz:10,kind:'tag'});});
+  T(G.kits.prefab>0?'Prefab barricade x'+G.kits.prefab+' (raised for you on arrival in the next town)':'None yet. Depots, checkpoints and hardware stores sometimes hold a prefab barricade.',m.x+70,ky+6,10.5,INK.dim,'left','normal');
   btn(m.x+w/2-60,m.y+Math.min(h,VH-6)-46,120,36,'Done',()=>{G.ui=null;},{sz:14,line:C.amber});
 }

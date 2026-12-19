@@ -1,10 +1,10 @@
 /* ---------- roguelike layer: data tables (roads, tags, classes, relics, parts, rounds, recipes, fortifications, threats) ---------- */
 const ROADS={
-  highway:   {n:'Highway',    s:'HWY',dd:-1,w:3,ev:{ambush:3,wreck:3,toll:2,radio:1,cold:1},d:'Fast, thick with dead'},
-  back:      {n:'Back road',  s:'BCK',dd:1, w:3,ev:{stranger:3,family:2,cold:1,wreck:1,fever:1},d:'Slow and quiet'},
-  checkpoint:{n:'Checkpoint', s:'CHK',dd:0, w:2,ev:{checkpoint:6,ambush:1},d:'An army roadblock'},
-  trade:     {n:'Trade route',s:'TRD',dd:0, w:2,ev:{trader:6,toll:1},d:'A trader meets you'},
-  washed:    {n:'Washed-out', s:'WSH',dd:-1,w:1.5,ev:{cold:2,wreck:2,stranger:1},d:'Needs materials to clear'},
+  highway:   {n:'Highway',    s:'HWY',dd:-1,w:3,ev:{ambush:3,wreck:2,toll:2,radio:1,cold:1,convoy:2,horde:2,tanker:1,storm:1,gunlocker:1,trapped:1},d:'Fast, thick with dead'},
+  back:      {n:'Back road',  s:'BCK',dd:1, w:3,ev:{stranger:3,family:2,cold:1,wreck:1,fever:1,camp:2,dog:2,orchard:2,deer:2,campfire:2,storm:1,pharmacy:1,tripwire:1,medic:1},d:'Slow and quiet'},
+  checkpoint:{n:'Checkpoint', s:'CHK',dd:0, w:2,ev:{checkpoint:6,ambush:1,deserter:2,convoy:1},d:'An army roadblock'},
+  trade:     {n:'Trade route',s:'TRD',dd:0, w:2,ev:{trader:6,toll:1,medic:1,deserter:1,campfire:1},d:'A trader meets you'},
+  washed:    {n:'Washed-out', s:'WSH',dd:-1,w:1.5,ev:{cold:2,wreck:2,stranger:1,bridge:3,storm:2,tripwire:1,camp:1},d:'Needs materials to clear'},
 };
 const TAGS={
   market:    {n:'Market',    l:'M',d:'A trader sets up in town'},
@@ -12,7 +12,7 @@ const TAGS={
   haven:     {n:'Safe haven',l:'S',d:'A quiet night, recruits for hire'},
   depot:     {n:'Depot',     l:'D',d:'A guarded army cache'},
   hospital:  {n:'Hospital',  l:'+',d:'Heals wounds overnight'},
-  bunker:    {n:'Bunker',    l:'B',d:'A locked vault holding a relic'},
+  bunker:    {n:'Bunker',    l:'B',d:'A locked vault holding gear'},
   lair:      {n:'Lair',      l:'!',d:'A boss waits here'},
 };
 const BASE_DANG=[1,1,2,2,3,3];
@@ -31,23 +31,23 @@ const CLASSES={
 };
 const CLASS_UP=['Hits harder (+10% damage)','Ability can be used twice a night'];
 
-/* ---------- relics ---------- */
+/* ---------- gear: found equipment that upgrades the group for the rest of the run (ids kept from the old relic table) ---------- */
 const RELICS={
-  hunter:   {n:'Hunter\'s eye',   d:'Headshot damage +25%',                    c:''},
-  tags:     {n:'Dog tags',        d:'Survivors level up twice as fast',         c:''},
-  rations:  {n:'Iron rations',    d:'Nobody eats every third day',              c:''},
-  hound:    {n:'Bloodhound',      d:'Town tags are visible one step further',   c:''},
-  smith:    {n:'Gunsmith\'s kit', d:'Guns never jam; overhauls are free',       c:''},
-  rosary:   {n:'Rosary',          d:'Once, a falling barricade holds at 20 HP', c:'One use'},
-  powder:   {n:'Black powder',    d:'Traps do 50% more damage; mines chain',    c:''},
-  lastr:    {n:'Last round',      d:'When a survivor falls, the rest fire a volley', c:''},
-  spare:    {n:'Spare parts',     d:'Every repair hour adds 3 more HP',         c:''},
-  stim:     {n:'Stimulants',      d:'+2 hours every day',                       c:'+1 Noise every night',curse:1},
-  bell:     {n:'Rusty bell',      d:'An extra loot roll in every building',     c:'Nights are 20% bigger',curse:1},
-  mule:     {n:'Pack mule',       d:'Group capacity becomes five',              c:'The fifth eats double',curse:1},
-  scrap:    {n:'Scrap heart',     d:'Materials found +30%',                     c:'Ammo found -20%',curse:1},
-  coin:     {n:'Gambler\'s coin', d:'Event odds are shown; safe choices cost 1 more food',c:'',curse:1},
-  lamp:     {n:'Widow\'s lamp',   d:'Flares and floodlights twice as strong',   c:'Zombies hit the barricade 30% harder',curse:1},
+  hunter:   {n:'Night-vision goggles',s:'NV',d:'Headshot damage +25%'},
+  tags:     {n:'Training manual',     s:'TM',d:'Survivors level up twice as fast'},
+  rations:  {n:'Pressure cooker',     s:'PC',d:'Meals stretch: nobody eats every third day'},
+  hound:    {n:'Binoculars',          s:'BN',d:'Town tags are visible one step further ahead'},
+  smith:    {n:'Gun cleaning kit',    s:'GC',d:'Guns wear half as fast; overhauls are free'},
+  rosary:   {n:'Steel brace',         s:'SB',d:'Once a run, a falling barricade holds at 20 HP'},
+  powder:   {n:'Blasting caps',       s:'BC',d:'Traps do 50% more damage; mines set each other off'},
+  lastr:    {n:'Kevlar vests',        s:'KV',d:'A lethal hit on a survivor is stopped once each night'},
+  spare:    {n:'Toolbox',             s:'TB',d:'Every repair hour adds 3 more barricade HP'},
+  stim:     {n:'Hiking boots',        s:'HB',d:'+1 hour of work every day'},
+  bell:     {n:'Metal detector',      s:'MD',d:'Half the time a building holds a second stash'},
+  mule:     {n:'Camper van',          s:'CV',d:'Room for a fifth survivor'},
+  scrap:    {n:'Salvage tools',       s:'ST',d:'Materials found +30%'},
+  coin:     {n:'Field radio',         s:'FR',d:'Event odds are shown before you choose'},
+  lamp:     {n:'Tactical lights',     s:'TL',d:'Flares last twice as long; light bonuses to headshots double'},
 };
 const MAX_RELICS=6;
 
@@ -81,11 +81,11 @@ const FORTS={
   reinforce:{n:'Reinforced section',m:10,h:3,d:'Barricade maximum HP +25'},
   second:  {n:'Second line',    m:12,h:4,d:'A fallback wall of 25 HP when the first falls'},
   tower:   {n:'Watchtower',     m:8, h:3,d:'One survivor fires from height: range up, safe from melee'},
-  flood:   {n:'Floodlight',     m:5, h:2,d:'Headshots +15%, straighter aim (needs a generator kit)',needs:'gen'},
+  flood:   {n:'Floodlight',     m:5, h:2,d:'Battery lamps: headshots +15%, straighter aim'},
   gate:    {n:'Choke gate',     m:6, h:2,d:'Traps are twice as effective'},
 };
 const MAX_FORTS=3;
-const KITS={prefab:{n:'Prefab barricade',d:'Arrive with the barricade at full HP'},gen:{n:'Generator',d:'Powers floodlight and fence; burns 1 material a night'},turret:{n:'Sentry turret',d:'Fires at the nearest zombie, using ammo'},fence:{n:'Electric fence',d:'Shocks zombies at the barricade (needs generator)'}};
+const KITS={prefab:{n:'Prefab barricade',d:'Arrive with the barricade at full HP'}};
 
 /* ---------- elites and bosses ---------- */
 const AFFIX={
