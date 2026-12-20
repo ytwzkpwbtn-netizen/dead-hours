@@ -94,7 +94,7 @@ function renderWorld(){
       names.filter(m=>m.n.id===n.id||m.n.id===G.at||m.n.final).map(r=>Object.assign({},r,{wt:6000})),W.nodes.filter(m=>m.final&&m.id!==n.id).map(m=>Object.assign({},info.get(m.id).rect,{wt:3000})),toks.filter(q=>q.e===e).map(r=>Object.assign({},r,{wt:6000})));
     if(WM.lastSel!==G.sel){WM.lastSel=G.sel;WM.cardIx=0;}
     const ranked=[];for(const r of placeRank(cands.concat(grid).map(c=>({x:c.x,y:c.y,w:cw,h:ch})),cobs,{x:g.mx+4,y:g.my+4,w:g.mw-8,h:g.mh-8},6)){if(!ranked.some(q=>Math.abs(q.c.x-r.c.x)<60&&Math.abs(q.c.y-r.c.y)<60))ranked.push(r);if(ranked.length>=4)break;}
-    const pos=ranked[(WM.cardIx||0)%ranked.length].c,cx=pos.x,cy0=pos.y;WM.card={x:cx,y:cy0,w:cw,h:ch};btns.push({x:cx,y:cy0,w:cw,h:ch,fn:()=>{WM.cardIx=((WM.cardIx||0)+1)%ranked.length;sfx('tap');}});
+    const pos=ranked[(WM.cardIx||0)%ranked.length].c,cx=pos.x,cy0=pos.y;WM.card={x:cx,y:cy0,w:cw,h:ch};btns.push({over:true,x:cx,y:cy0,w:cw,h:ch,fn:()=>{WM.cardIx=((WM.cardIx||0)+1)%ranked.length;sfx('tap');}});
     paper(cx,cy0,cw,ch);tape(cx+cw/2,cy0+2,40,.05);PAPER=true;
     if(ranked.length>1)T('tap card to move',cx+cw-10,cy0+ch-9,8,INK.dim,'right','normal');
     const nm=n.name.toUpperCase(),big=fitText(nm,cw-2*pad,16,'stencil')===nm;TS(nm,cx+cw/2,cy0+22,big?16:13,INK.txt,'center');
@@ -118,7 +118,7 @@ function renderWorld(){
   if(WM.key)renderKey();
 }
 function renderKey(){
-  const w=470,h=282,m=modalCard(w,h);btns[btns.length-1].fn=()=>{WM.key=false;};
+  btns.length=0;const w=470,h=282,m=modalCard(w,h);btns[btns.length-1].fn=()=>{WM.key=false;};
   TS('MAP KEY',m.x+w/2,m.y+24,19,INK.txt,'center');
   T('ROADS',m.x+20,m.y+48,10,INK.red,'left','marker');
   Object.keys(ROADS).forEach((k,i)=>{const y=m.y+68+i*30;roadGlyph(k,m.x+30,y,1.2);T(ROADS[k].n,m.x+52,y-1,12,INK.txt,'left','marker');T(ROADS[k].d,m.x+52,y+12,9.5,INK.dim,'left','normal');});

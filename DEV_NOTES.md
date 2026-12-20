@@ -107,3 +107,13 @@ Audio is fully synthesised in `js/audio.js` (replaces the old square/saw beeps).
 - **County map:** full-width map with a slim header. The permanent card is gone: tapping a town opens a compact trip card placed by `placeRank` where it hides the least (never the current town, chosen town, chosen road or Harbor City). Tap the card to move it to the next-best spot, tap the map to close it. The Key button still explains every symbol.
 - **Shared placement:** `placeRank`/`placeRect` in `glyphs.js`. Tests: `tests/labels.js` (county labels), `tests/townlabels.js` (building labels), `tests/cardplace.js` (what the card covers), `tests/layout.py` (no overlapping or off-screen buttons at 7 phone sizes), `tests/pacing.js`.
 - Polish: help screen rewritten in two columns to match the current game; armory round chip no longer overlaps weapon names; night HUD weapon names fit; gear popup no longer overlaps its Close button; better contrast on tag-button subtitles; `STD`/round chip handling; `VERSION` 0.9.4.
+
+## Tuning pass (v0.9.5)
+- **Body shots** do 62% damage (`BODY_MUL`); headshots unchanged. Fire, explosions and traps are unaffected. No HEADSHOT text.
+- **Companions** hit for 72% (Marksman 108%) and fire about 12% slower. `tests/crewalone.js`: one or two companions now lose every early night if the player doesn't shoot (before: one companion won night 1 nine times in ten).
+- **Nights:** arrive in packs of 1-4 plus one surge at 55-68% of the night, with no warning text or groans. First-town nights are up to 55% bigger, tapering to normal by the second town (diff 1). Runners, dogs and crawlers phase in smoothly instead of all appearing at diff 1. `NIGHT_K=[17,8.2,1.5]`, final night x0.84, Juggernaut 800 HP.
+- **Hidden numbers:** the night banner no longer says how many are coming; the HUD counts KILLS instead of the dead remaining.
+- **Grips:** foregrip steadies full-auto (spread x0.7 auto, x0.92 otherwise); folding stock spread x0.8. Neither touches reload.
+- **Condition:** damage penalty in steps, 0% at 60+, 5% at 30-59, 10% at 10-29, 15% below 10, shown as red "-X% DMG" under the bar. Button is "Repair" and only shows when the gun is worn; the "worn guns still work" line is gone.
+- **Readability:** text has a floor of 10px (stencil 11px) on the 400px-tall canvas (`MIN_T`, `MIN_TS` in ui.js); dim greys on dark boards are brighter.
+- Bot (60 runs): 45% at skill .5, 42% at .7.

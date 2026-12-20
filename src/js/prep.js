@@ -55,16 +55,16 @@ function drawCard(c,g){
 function drawSocket(s,tm,hover){
   const id=slotGet(s),d=PG.drag,lifted=d&&d.type==='wp'&&d.moved&&d.from&&d.from.k===s.k&&d.from.i===s.i,show=id&&!lifted,dr=dragId();
   plate(s.x,s.y,s.w,s.h);
-  if(s.lab)T(s.lab,s.x+8,s.y+8,7.5,'#9a958a','left','normal');
+  if(s.lab)T(s.lab,s.x+8,s.y+8,7.5,'#c0bbae','left','normal');
   if(show){
     const rk0=G.wround[id]||'std',chip=roundOpts(id).length>1||rk0!=='std';
     if(s.k==='you'){drawGunFit(id,s.x+36,s.y+s.h/2+3,50,20);TS(wName(id,s.w-74-(chip?30:0),10),s.x+66,s.y+s.h/2+3,10,'#ece4d0','left');}
     else{drawGunFit(id,s.x+s.w/2,s.y+20,s.w-16,22);TS(wName(id,s.w-8-(chip?34:0),9),s.x+(s.w-(chip?34:0))/2,s.y+s.h-9,9,'#ece4d0','center');}
     if(!WEAPONS[id].inf&&!WEAPONS[id].res)icon('ammo',s.x+s.w-9,s.y+9,.6,'#b8a882');
-    const rk=G.wround[id]||'std';if(roundOpts(id).length>1||rk!=='std'){const bx=s.x+s.w-34,by=s.y+s.h-15;T(rk==='std'?'STD':ROUNDS[rk].l,bx+16,by+7,9,rk==='std'?'#8f8678':'#e0b060','center','stencil');btns.push({x:bx+BTNOX,y:by-2,w:32,h:16,fn:()=>cycleRound(id)});}
-    const cd=condOf(id);if(cd<100&&!WEAPONS[id].inf){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(s.x+8,s.y+s.h-6,s.w-16,3);ctx.fillStyle=cd<30?'#c8584a':cd<65?'#c9a04a':'#7a9a50';ctx.fillRect(s.x+8,s.y+s.h-6,(s.w-16)*cd/100,3);}}
+    const rk=G.wround[id]||'std';if(roundOpts(id).length>1||rk!=='std'){const bx=s.x+s.w-34,by=s.y+s.h-15;T(rk==='std'?'STD':ROUNDS[rk].l,bx+16,by+7,9,rk==='std'?'#b6ad9c':'#e0b060','center','stencil');btns.push({x:bx+BTNOX,y:by-2,w:32,h:16,fn:()=>cycleRound(id)});}
+    const cd=condOf(id);if(cd<100&&!WEAPONS[id].inf){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(s.x+8,s.y+s.h-6,s.w-16,3);ctx.fillStyle=cd<30?'#c8584a':cd<60?'#c9a04a':'#7a9a50';ctx.fillRect(s.x+8,s.y+s.h-6,(s.w-16)*cd/100,3);}}
   else{drawGunSil('pistol',s.k==='you'?s.x+30:s.x+s.w/2,s.k==='you'?s.y+s.h/2+2:s.y+19,28,14,1,'#cdbf9e',.22);
-    T('pistol',s.k==='you'?s.x+56:s.x+s.w/2,s.k==='you'?s.y+s.h/2+3:s.y+s.h-9,9,'#8a8478',s.k==='you'?'left':'center','normal');}
+    T('pistol',s.k==='you'?s.x+56:s.x+s.w/2,s.k==='you'?s.y+s.h/2+3:s.y+s.h-9,9,'#b4aea0',s.k==='you'?'left':'center','normal');}
   if(dr){const ok=canHold(dr,s.k);ctx.save();ctx.setLineDash([5,3]);ctx.lineWidth=hover?3:2;
     ctx.strokeStyle=ok?'rgba(232,184,84,'+(hover?1:.55+.35*Math.sin(tm*8))+')':'rgba(200,64,44,.85)';ctx.strokeRect(s.x-2,s.y-2,s.w+4,s.h+4);ctx.restore();
     if(!ok)markerCross(s.x+s.w/2,s.y+s.h/2,Math.min(12,s.h*.32),'rgba(190,50,35,.9)');}
@@ -75,15 +75,15 @@ function drawRackTile(t){
   if(!h&&!lifted){ell(gx-gw*.22,gy-gh*.55,1.6,1.6,0,'#77786f');ell(gx+gw*.22,gy-gh*.55,1.6,1.6,0,'#77786f');drawGunFit(id,gx,gy,gw,gh);}
   if(h)T(fitText('with '+(h.k==='you'?'you':G.crew[h.i].n),t.w-6,10.5,'marker'),gx,t.y+t.h-7,10.5,'#e0b870','center','marker');
   else TS(wName(id,t.w-8,9),gx,t.y+t.h-7,9,'#d6cab0','center');
-  T(w.give?(w.auto?'AUTO':'TAP'):'YOU ONLY',t.x+4,t.y+6,7,w.give?'#8f8678':'#c98a6a','left','normal');
-  if(!w.inf)icon('ammo',t.x+t.w-8,t.y+7,.62,'#a89a7e');
+  T(w.give?(w.auto?'AUTO':'TAP'):'YOU ONLY',t.x+4,t.y+6,7,w.give?'#b6ad9c':'#c98a6a','left','normal');
+  if(!w.inf)icon('ammo',t.x+t.w-8,t.y+7,.62,'#c8ba9c');
   if(G.newW&&G.newW.includes(id)&&!h){labelTape(t.x+t.w-34,t.y+t.h-30,30,13,id.length*7,'rgba(200,70,50,.92)');T('NEW',t.x+t.w-19,t.y+t.h-23,8.5,'#f4e8d0','center','stencil');}
 }
 function renderArmory(tm){
   drawTable();const g=armGeom();
   TS('NIGHT '+(G.town.nights+1)+' - ARM THE GROUP',PADL,18,18,'#d8a04a');
-  T('Holed up in '+INT[G.town.inside].where+', '+G.town.n,PADL+2,34,9.5,'#b8aa8c','left','normal');
-  plate(g.mainR-112,6,112,30);icon('ammo',g.mainR-98,21,1,'#cfc4a8');T('AMMO',g.mainR-84,21,9,'#9a958a','left','normal');TS(String(Math.floor(G.ammo)),g.mainR-8,22,16,G.ammo<20?'#d06a50':CREAM,'right');
+  T('Holed up in '+INT[G.town.inside].where+', '+G.town.n,PADL+2,34,9.5,'#d2c5a6','left','normal');
+  plate(g.mainR-112,6,112,30);icon('ammo',g.mainR-98,21,1,'#cfc4a8');T('AMMO',g.mainR-84,21,9,'#c0bbae','left','normal');TS(String(Math.floor(G.ammo)),g.mainR-8,22,16,G.ammo<20?'#d06a50':CREAM,'right');
   for(const c of g.cards)drawCard(c,g);
   if(!G.crew.length){const x=g.cards[0].x+g.cards[0].w+14;paper(x,g.cy+40,Math.min(230,g.mainR-x),54);PAPER=true;wrap('Survivors you find will join you here, each with a weapon slot of their own.',Math.min(230,g.mainR-x)-20,10.5,'normal').forEach((l,k)=>T(l,x+10,g.cy+58+k*14,10.5,INK.dim,'left','normal'));PAPER=false;}
   const sk=socketRects(g),d=PG.drag,lx=d?d.p.x+PG.x:-1;
@@ -91,7 +91,7 @@ function renderArmory(tm){
   board(PADL,g.ry,g.mainW,g.rh,'dark');
   ctx.fillStyle='rgba(0,0,0,.42)';for(let yy=g.ry+14;yy<g.ry+g.rh-6;yy+=12)for(let xx=PADL+12;xx<PADL+g.mainW-6;xx+=12)ctx.fillRect(xx,yy,1.8,1.8);
   T('THE ARMORY',PADL+12,g.ry+13,12,'#d8ccb0','left','stencil');
-  T(rackList().length?'drag a weapon onto someone, or tap it to hand it out':'only pistols so far - search gun shops and police stations',PADL+g.mainW-10,g.ry+13,9.5,'#a89a7e','right','normal');
+  T(rackList().length?'drag a weapon onto someone, or tap it to hand it out':'only pistols so far - search gun shops and police stations',PADL+g.mainW-10,g.ry+13,9.5,'#c8ba9c','right','normal');
   for(const t of rackTiles(g))drawRackTile(t);
   btn(PADL,VH-44,86,34,'Menu',()=>{persist();setState('menu');},{kind:'tag',sz:12});
   btn(PADL+94,VH-44,104,34,'Auto-arm',()=>{autoLoadout();sfx('find');},{kind:'tag',sz:12});
@@ -116,7 +116,7 @@ function renderTrapPage(tm){
   ctx.globalAlpha=.55;ctx.drawImage(S.lt,0,0,VW,VH);ctx.globalAlpha=1;lampGlow(0,1);
   paper(PADL,8,252,44);tape(PADL+30,9,34,-.3);PAPER=true;TS('LAY TRAPS',PADL+12,23,17,INK.txt,'left');T('Drag them onto the floor. Tap one to pick it up.',PADL+12,40,9.5,INK.dim,'left','normal');PAPER=false;
   for(const r of trayRects()){const n=trapLeft(r.k);crateBox(r.x,r.y,r.w,r.h,n<=0);ctx.globalAlpha=n>0?1:.45;drawTrap(r.k,r.x+r.w/2-8,r.y+44,1.25,true);ctx.globalAlpha=1;
-    TS('x'+n,r.x+r.w-10,r.y+18,14,n>0?CREAM:'#8a8070','right');T(TRAPS[r.k].n,r.x+r.w/2,r.y+r.h-10,9,n>0?'#efe4c8':'#8a8070','center','normal');}
+    TS('x'+n,r.x+r.w-10,r.y+18,14,n>0?CREAM:'#b4aa94','right');T(TRAPS[r.k].n,r.x+r.w/2,r.y+r.h-10,9,n>0?'#efe4c8':'#b4aa94','center','normal');}
   btn(PADL,96,ARR_W,200,'ARMORY',()=>{PG.target=0;sfx('tap');},{kind:'tallL',vert:true,sz:14});
 }
 

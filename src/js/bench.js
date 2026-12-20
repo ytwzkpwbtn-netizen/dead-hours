@@ -1,5 +1,6 @@
 /* ---------- workbench (armory) and fortify sheet (day screen) ---------- */
 let BENCH={tab:0,sel:null};
+function condPen(c){return c>=60?0:c>=30?5:c>=10?10:15;}
 function condOf(id){return G.cond[id]===undefined?100:G.cond[id];}
 function freeFix(){return clsCount('mechanic')>0||hasR('smith');}
 function overhaul(id){if(condOf(id)>=100)return;if(!freeFix()){if(G.mats<3){sfx('bad');return;}G.mats-=3;}G.cond[id]=100;sfx('reload');persist();}
@@ -27,17 +28,17 @@ function renderBench(){
   if(BENCH.tab===0){
     const rows=ids.length,rh=Math.min(30,(h-100)/Math.max(rows,1));
     ids.forEach((id,i)=>{const y=m.y+60+i*rh,sel=id===BENCH.sel;ctx.fillStyle=sel?'rgba(150,40,26,.16)':'rgba(60,40,20,.05)';ctx.fillRect(m.x+16,y,230,rh-3);ctx.strokeStyle=sel?INK.red:'rgba(60,40,20,.25)';ctx.lineWidth=sel?1.6:1;ctx.strokeRect(m.x+16,y,230,rh-3);
-      T(fitText(wLabel(id),150,12,'marker'),m.x+24,y+rh/2-1,12,INK.txt,'left','marker');const c=condOf(id);if(!WEAPONS[id].inf||WEAPONS[id].melee&&!WEAPONS[id].auto){ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(m.x+184,y+rh/2-4,54,6);ctx.fillStyle=c<30?'#a8463a':c<65?'#b08a40':'#7a8a4a';ctx.fillRect(m.x+184,y+rh/2-4,54*c/100,6);}
+      T(fitText(wLabel(id),150,12,'marker'),m.x+24,y+rh/2-1,12,INK.txt,'left','marker');const c=condOf(id);if(!WEAPONS[id].inf||WEAPONS[id].melee&&!WEAPONS[id].auto){ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(m.x+184,y+rh/2-4,54,6);ctx.fillStyle=c<30?'#a8463a':c<60?'#b08a40':'#7a8a4a';ctx.fillRect(m.x+184,y+rh/2-4,54*c/100,6);}
       btns.push({x:m.x+16,y,w:230,h:rh-3,fn:()=>{BENCH.sel=id;sfx('tap');}});});
     const id=BENCH.sel,W0=WEAPONS[id],px=m.x+268;
     T(wLabel(id),px,m.y+66,16,INK.red,'left','marker');T(W0.auto?'automatic':W0.melee?'melee':'one tap per shot',px+320,m.y+66,10.5,INK.dim,'right','normal');
     const c=condOf(id);T('Condition',px,m.y+92,10.5,INK.dim,'left','normal');ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(px+62,m.y+87,120,9);ctx.fillStyle=c<30?'#a8463a':c<65?'#b08a40':'#7a8a4a';ctx.fillRect(px+62,m.y+87,120*c/100,9);T(Math.round(c)+'%',px+190,m.y+92,10.5,INK.txt,'left','normal');
-    btn(px+232,m.y+78,100,26,c>=100?'Sound':freeFix()?'Overhaul (free)':'Overhaul (3)',()=>overhaul(id),{sz:11,kind:'tag',dis:c>=100||(!freeFix()&&G.mats<3)});
-    T('Worn guns still work, just up to 15% softer.',px,m.y+106,9,INK.dim,'left','normal');
+    if(c<100)btn(px+204,m.y+78,134,28,freeFix()?'Repair (free)':'Repair (3 mats)',()=>overhaul(id),{sz:11,kind:'tag',dis:!freeFix()&&G.mats<3});
+    {const pen=condPen(c);if(pen)T('-'+pen+'% DMG',px+62,m.y+107,11,INK.red,'left','stencil');}
     if(G.pfx[id])T('Prefix: '+PFX[G.pfx[id]].n+' - '+({rusty:'less damage, wears faster',tuned:'fires 15% faster',heavy:'+20% damage, slower',lucky:'10% chance of double damage'})[G.pfx[id]],px,m.y+122,10.5,INK.dim,'left','normal');
     T('PARTS (tap a slot to change)',px,m.y+142,10.5,INK.red,'left','marker');
     SLOTS.forEach((s,k)=>{const x=px+(k%2)*168,y=m.y+152+Math.floor(k/2)*42,cur=(G.att[id]||{})[s],have=uniqueParts(s).length;
-      plate(x,y,160,36);T(s.toUpperCase(),x+10,y+9,8,'#9a958a','left','normal');T(cur?PARTS[cur].n:(have?'empty (tap)':'empty'),x+10,y+25,11.5,cur?'#ece4d0':'#8a8478','left','stencil');if(cur)T(fitText(PARTS[cur].d,70,8.5,'normal'),x+154,y+25,8.5,'#a8a090','right','normal');
+      plate(x,y,160,36);T(s.toUpperCase(),x+10,y+9,8,'#c0bbae','left','normal');T(cur?PARTS[cur].n:(have?'empty (tap)':'empty'),x+10,y+25,11.5,cur?'#ece4d0':'#b4aea0','left','stencil');if(cur)T(fitText(PARTS[cur].d,70,8.5,'normal'),x+154,y+25,8.5,'#c6bead','right','normal');
       btns.push({x,y,w:160,h:36,fn:()=>{if(cur||have)cyclePart(id,s);else sfx('bad');}});});
     const ro=roundOpts(id);if(ro.length>1){const cur=G.wround[id]||'std';T('ROUNDS',px,m.y+246,10.5,INK.red,'left','marker');btn(px+64,m.y+232,168,28,ROUNDS[cur].n+' ('+(cur==='std'?'plain':Math.floor(G.rs[cur])+' left')+')',()=>cycleRound(id),{sz:11,kind:'tag'});}
     else if(!W0.inf&&!W0.res&&!W0.aoe)T('No special rounds in stock.',px,m.y+246,10.5,INK.dim,'left','normal');

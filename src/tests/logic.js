@@ -135,7 +135,7 @@ ok2(bad===0,'300 worlds: road types, one Butcher lair, one Choir lair, Harbormas
   const N=night(G);G.load.you=['shotgun',null];let shots=0;const m0=N.P.mags.shotgun;for(let i=0;i<8;i++)d3.spawnZ('normal',{x:200+i*20,extra:1});
   for(let i=0;i<400;i++){const z=N.zs.find(q=>!q.dead);if(z){const h=d3.zHead(z);d3.setBot({ax:h[0],ay:h[1],fire:true,tap:true});}d3.update(1/30);}d3.setBot(null);
   ok2(N.kills>=4,'a completely worn gun still fires and kills ('+N.kills+' kills)');
-  const w0=d3.wInst('shotgun'),G2=fresh();G2.weapons.push('shotgun');G2.cond.shotgun=100;const w1=d3.wInst('shotgun');ok2(w0.dmg>=w1.dmg*.84&&w0.dmg<w1.dmg,'worn gun does at most 15% less damage ('+Math.round(w0.dmg/w1.dmg*100)+'%)');
+  const w0=d3.wInst('shotgun'),G2=fresh();G2.weapons.push('shotgun');G2.cond.shotgun=100;const w1=d3.wInst('shotgun');ok2(Math.abs(w0.dmg-w1.dmg*.85)<.01,'a fully worn gun does exactly 15% less damage ('+Math.round(w0.dmg/w1.dmg*100)+'%)');
   const G3=fresh();G3.weapons.push('ak');G3.cond.ak=100;G3.load.you=['ak',null];G3.ammo=500;const N3=night(G3);G3.load.you=['ak',null];for(let i=0;i<14;i++)d3.spawnZ('normal',{x:150+i*14,extra:1});
   for(let i=0;i<30*40&&d3.N;i++){const z=N3.zs.find(q=>!q.dead);if(z){const h=d3.zHead(z);d3.setBot({ax:h[0],ay:h[1],fire:true,tap:true});}d3.update(1/30);}d3.setBot(null);
   ok2(N3.cond.ak>60,'a heavy night wears an automatic rifle by less than 40 ('+Math.round(100-N3.cond.ak)+')');
@@ -222,3 +222,20 @@ ok5(d5.WEAPONS.revolver.dmg<=45&&d5.WEAPONS.revolver.dmg<d5.WEAPONS.heavypistol.
   ok5(/position:fixed/.test(src)&&/overscroll-behavior:none/.test(src)&&/touch-action:none/.test(src),'page CSS is fixed, no overscroll, no touch panning');
   ok5(/gesturestart/.test(src)&&/dblclick/.test(src)&&/touchend/.test(src)&&/passive:false/.test(src),'page blocks double-tap zoom, pinch and scroll gestures');}
 console.log(f5?f5+' PACING/LOCK TESTS FAILED':'ALL PACING/LOCK TESTS PASSED');}
+
+{
+const {dh:d6}=require('./harness');let f6=0;const ok6=(c,m)=>{if(!c){f6++;console.log('FAIL',m);}else console.log('ok  ',m);};
+const fr=()=>{d6.state='menu';d6.newGame();return d6.G;};
+// condition penalty steps
+{const G=fr();G.weapons.push('ak');const base=d6.WEAPONS.ak.dmg,at=c=>{G.cond.ak=c;return Math.round(d6.wInst('ak').dmg/base*100);};
+  ok6(at(100)===100&&at(60)===100&&at(59)===95&&at(30)===95&&at(29)===90&&at(10)===90&&at(9)===85&&at(0)===85,'condition costs 0/5/10/15% at 60/30/10 thresholds');}
+// grips change handling, never reload speed
+{const G=fr();G.weapons.push('ak','shotgun');const r0=d6.wInst('ak').rel,s0=d6.wInst('ak').spr;G.att.ak={grip:'foregrip'};const f=d6.wInst('ak');ok6(f.rel===r0&&f.spr<s0*.75,'foregrip steadies automatic fire, reload unchanged');
+  G.att.ak={grip:'stock'};const s=d6.wInst('ak');ok6(s.rel===r0&&s.spr<s0,'folding stock straightens shots, reload unchanged');}
+// body shots do less damage, headshots do not
+{const G=fr();d6.toPrep();d6.startNight();const N=d6.N;N.banner=0;const z1=d6.spawnZ('fat',{x:200,extra:1}),z2=d6.spawnZ('fat',{x:220,extra:1});const h1=z1.hp,h2=z2.hp;
+  d6.hurtZ(z1,20,false,0,0,1,0,{});d6.hurtZ(z2,20,true,0,0,1,0,{hsm:2.2});ok6(Math.abs((h1-z1.hp)-20*.62)<.01,'a body shot does 62% damage');ok6(Math.abs((h2-z2.hp)-44)<.01,'a headshot is unchanged (2.2x)');
+  ok6(!N.fx.some(f=>f.s==='HEADSHOT'),'no HEADSHOT text');}
+// the night tells you nothing about the numbers
+{const src=require('fs').readFileSync(require('path').join(__dirname,'..','game.js'),'utf8');ok6(!/COMING IN NUMBERS/.test(src)&&!/dead are coming/.test(src),'no swarm warning and no zombie count in the banner');}
+console.log(f6?f6+' TUNING TESTS FAILED':'ALL TUNING TESTS PASSED');}

@@ -37,7 +37,7 @@ const RELICS={
   tags:     {n:'Training manual',     s:'TM',d:'Survivors level up twice as fast'},
   rations:  {n:'Pressure cooker',     s:'PC',d:'Meals stretch: nobody eats every third day'},
   hound:    {n:'Binoculars',          s:'BN',d:'Town tags are visible one step further ahead'},
-  smith:    {n:'Gun cleaning kit',    s:'GC',d:'Guns wear half as fast; overhauls are free'},
+  smith:    {n:'Gun cleaning kit',    s:'GC',d:'Guns wear half as fast; repairs are free'},
   rosary:   {n:'Steel brace',         s:'SB',d:'Once a run, a falling barricade holds at 20 HP'},
   powder:   {n:'Blasting caps',       s:'BC',d:'Traps do 50% more damage; mines set each other off'},
   lastr:    {n:'Kevlar vests',        s:'KV',d:'A lethal hit on a survivor is stopped once each night'},
@@ -59,8 +59,8 @@ const PARTS={
   scope:     {slot:'optic', n:'Scope',     d:'More range, headshots +15%'},
   extmag:    {slot:'mag',   n:'Extended mag',d:'+50% capacity'},
   drum:      {slot:'mag',   n:'Drum mag',  d:'+100% capacity, slower reload'},
-  foregrip:  {slot:'grip',  n:'Foregrip',  d:'Faster reload'},
-  stock:     {slot:'grip',  n:'Folding stock',d:'Straighter shots'},
+  foregrip:  {slot:'grip',  n:'Foregrip',  d:'Steadier in full-auto'},
+  stock:     {slot:'grip',  n:'Folding stock',d:'Less kick, straighter shots'},
 };
 const SLOTS=['muzzle','optic','mag','grip'];
 const ROUNDS={std:{n:'Standard',l:''},hp:{n:'Hollow point',l:'HP'},ap:{n:'Armour piercing',l:'AP'},inc:{n:'Incendiary',l:'INC'},slug:{n:'Slug',l:'SLUG'}};

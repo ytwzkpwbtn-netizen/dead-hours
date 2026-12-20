@@ -34,7 +34,7 @@ function renderMenu(tm,dt){
   btn(PADL+8,y,230,hasSave?40:50,'New run',()=>newGame(),{sz:hasSave?15:19,sub:hasSave?'erases your current run':'',line:hasSave?undefined:C.amber});y+=hasSave?50:58;
   btn(PADL+8,y,110,36,'How to play',()=>setState('help'),{sz:13,kind:'tag'});
   btn(PADL+128,y,110,36,M.mute?'Sound: off':'Sound: on',()=>{M.mute=!M.mute;if(M.mute)ambStop();persist();},{sz:13,kind:'tag'});
-  T('runs '+M.runs+'  /  escaped '+M.wins+'  /  v'+VERSION,PADL+10,VH-14,10.5,'#a89c84','left','normal');
+  T('runs '+M.runs+'  /  escaped '+M.wins+'  /  v'+VERSION,PADL+10,VH-14,10.5,'#c6baa0','left','normal');
 }
 function renderHelp(){
   btns=[];drawTable();const px=PADL+10,pw=VW-PADL-PADR-20;paper(px,10,pw,VH-66);tape(px+pw/2,12,60,.04);PAPER=true;
@@ -45,7 +45,7 @@ function renderHelp(){
     ['The road','Tap Travel for the county map. Symbols show each road and what waits in each town; the Key button explains them. Skulls mean bigger nights.']];
   const B=[['Nights','Drag weapons onto survivors in the armory, then slide across to lay traps. Touch and hold to aim. Automatic weapons fire while held; others need a tap per shot. Aim for the head.'],
     ['Your group','Survivors have classes. Their abilities fire on their own while morale is Steady. A first hit wounds, a second kills. Loud choices raise Noise, which makes the next night bigger.'],
-    ['Guns and gear','Gear upgrades the whole group. Guns wear slowly: overhaul them, fit parts and craft at the workbench. If the barricade falls, the run is over.']];
+    ['Guns and gear','Gear upgrades the whole group. Guns wear slowly: repair them, fit parts and craft at the workbench. If the barricade falls, the run is over.']];
   const col=(rows,x)=>{let y=top;rows.forEach(r=>{T(r[0],x,y,14.5,INK.red,'left','marker');y+=17;wrap(r[1],colW,11.8,'normal').forEach(l=>{T(l,x,y,11.8,INK.txt,'left','normal');y+=14.5;});y+=11;});};
   col(A,xL);col(B,xR);
   ctx.strokeStyle='rgba(60,40,20,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px+pw/2,top-8);ctx.lineTo(px+pw/2,VH-84);ctx.stroke();
@@ -81,7 +81,7 @@ function renderRotate(){
   ctx.setTransform(DPR,0,0,DPR,0,0);const W=window.innerWidth,H=window.innerHeight;
   ctx.strokeStyle=C.amber;ctx.lineWidth=3;rr(W/2-28,H/2-60,56,92,9);ctx.stroke();ctx.fillStyle=C.amber;ctx.fillRect(W/2-8,H/2+20,16,3);
   ctx.font='22px '+F_STEN;ctx.textAlign='center';ctx.fillStyle=CREAM;ctx.fillText('ROTATE YOUR PHONE',W/2,H/2+76);
-  ctx.font='13px '+F_TYPE;ctx.fillStyle='#a89c84';ctx.fillText('Dead Hours is played in landscape',W/2,H/2+99);
+  ctx.font='13px '+F_TYPE;ctx.fillStyle='#c6baa0';ctx.fillText('Dead Hours is played in landscape',W/2,H/2+99);
 }
 
 /* ---------- main loop ---------- */
@@ -123,7 +123,7 @@ function frame(ts){
 loadSave();loadFonts();
 window.__dh={get G(){return G;},get N(){return N;},get state(){return state;},set state(v){setState(v);},get M(){return M;},get PG(){return PG;},
   mk:makeTown,newGame,toPrep,startNight,doTravel,openWorld,autoLoadout,validateLoad,placeTrap,trapLeft,trapOk,endNight,upkeep,pressGo,runDay,runDayNow,repairPlus,repairMinus,
-  btns:()=>btns,VW:()=>VW,VH:()=>VH,townMap,ac:()=>AC,amb:()=>AMB,audBuild,SND,SND_LVL,TL:()=>TOWNLAB,WM,renderWorld,maxCrew,revealAhead,pickEvent,queueRoadEvents,queueTownEvent,queueDawnEvent,moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
+  hurtZ,bench:()=>BENCH,btns:()=>btns,VW:()=>VW,VH:()=>VH,townMap,ac:()=>AC,amb:()=>AMB,audBuild,SND,SND_LVL,TL:()=>TOWNLAB,WM,renderWorld,maxCrew,revealAhead,pickEvent,queueRoadEvents,queueTownEvent,queueDawnEvent,moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
   assignWeapon,unassign,holderOf,canHold,freeHours,dayHours,tickedHours,travelCost,outRoutes,routeOk,canTravel,maxRepairH,repairRate,foodDays,eatersOn,nightTotal,ammoCost,
   update(dt){if(state==='day'&&G)updateDay(dt);if(state==='night'&&N)updateNight(dt);},
   searchNow(i){return searchOne(i);},tick(i){mapTapIndex(i);},setBot(b){BOT=b;},zHead(z){return zParts(z).h;},

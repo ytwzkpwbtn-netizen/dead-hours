@@ -5,16 +5,17 @@ const CREAM='#e6d9bb',CHALK='#ddd8cc';
 let PAPER=false,FONTS_OK=false,PRESS=null;
 function fontFor(sz,wt){return wt==='marker'?F_MARK:wt==='stencil'?F_STEN:(wt==='normal'||wt==='type')?F_TYPE:(sz>=15?F_STEN:F_TYPE);}
 function inkCol(c){if(!PAPER)return c||C.txt;if(!c||c===C.txt||c===CREAM)return INK.txt;if(c===C.dim)return INK.dim;if(c===C.amber||c===C.red)return INK.red;return c;}
-function T(s,x,y,sz,col,al,wt){ctx.font=sz+'px '+fontFor(sz,wt);ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.fillStyle=inkCol(col);ctx.fillText(s,x,y);}
-function wrap(s,w,sz,wt){ctx.font=sz+'px '+fontFor(sz,wt||'normal');const out=[];let cur='';for(const wd of s.split(' ')){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>w&&cur){out.push(cur);cur=wd;}else cur=t;}out.push(cur);return out;}
-function fitText(s,w,sz,wt){ctx.font=sz+'px '+fontFor(sz,wt);if(ctx.measureText(s).width<=w)return s;while(s.length>3&&ctx.measureText(s+'...').width>w)s=s.slice(0,-1);return s+'...';}
+const MIN_T=10,MIN_TS=11;
+function T(s,x,y,sz,col,al,wt){sz=Math.max(sz,MIN_T);ctx.font=sz+'px '+fontFor(sz,wt);ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.fillStyle=inkCol(col);ctx.fillText(s,x,y);}
+function wrap(s,w,sz,wt){sz=Math.max(sz,MIN_T);ctx.font=sz+'px '+fontFor(sz,wt||'normal');const out=[];let cur='';for(const wd of s.split(' ')){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>w&&cur){out.push(cur);cur=wd;}else cur=t;}out.push(cur);return out;}
+function fitText(s,w,sz,wt){sz=Math.max(sz,wt==='stencil'?MIN_TS:MIN_T);ctx.font=sz+'px '+fontFor(sz,wt);if(ctx.measureText(s).width<=w)return s;while(s.length>3&&ctx.measureText(s+'...').width>w)s=s.slice(0,-1);return s+'...';}
 let SEEDOX=0;   // pages that slide set this so their textures stay put
 function seedOf(x,y,w,h){return((Math.round(x-SEEDOX)*73856093)^(Math.round(y)*19349663)^(Math.round(w)*83492791)^Math.round(h*7))>>>0;}
 
 /* distressed display text (stencil by default), rendered once per string and cached */
 const TXC=new Map();
 function TS(s,x,y,sz,col,al,font){
-  s=String(s);col=inkCol(col);font=font||F_STEN;const key=s+'|'+sz+'|'+col+'|'+font+'|'+FONTS_OK;let e=TXC.get(key);
+  s=String(s);sz=Math.max(sz,MIN_TS);col=inkCol(col);font=font||F_STEN;const key=s+'|'+sz+'|'+col+'|'+font+'|'+FONTS_OK;let e=TXC.get(key);
   if(!e){ctx.font=sz+'px '+font;const w=Math.ceil(ctx.measureText(s).width)+10,h=Math.ceil(sz*1.6),c=makeCanvas(w*2,h*2),g=c.getContext('2d');
     g.scale(2,2);g.font=sz+'px '+font;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,5,h/2);
     if(font!==F_MARK){g.globalCompositeOperation='destination-out';const r=srand(hashStr(s)+sz);for(let i=0;i<w*h/22*(sz<20?.35:1);i++){g.globalAlpha=.2+r()*.65;g.fillRect(r()*w,r()*h,r()*2.2+.4,r()*1.4+.4);}g.globalAlpha=.55;for(let i=0;i<2+w/60;i++)g.fillRect(r()*w,r()*h,r()*w*.35,.7);}
@@ -153,7 +154,7 @@ function btn(x,y,w,h,label,fn,o){o=o||{};btns.push({x:x+BTNOX,y,w,h,fn,dis:o.dis
   if(!c){c=makeCanvas((Wd+28)*2,(Hd+28)*2);withCtx(c,2,()=>{ctx.translate(14,14);btnSfc(Wd,Hd,srand(seedOf(x,y,w,h)%9*131+Wd),kind,look);});SFC.set(key,c);if(SFC.size>260)SFC.delete(SFC.keys().next().value);}
   ctx.drawImage(c,-14,-14,Wd+28,Hd+28);
   const ox=kind==='sign'?-h*.12:kind==='tag'?Math.min(h*.34,w*.2)*.7:kind==='tall'?-w*.08:kind==='tallL'?w*.08:0;
-  const tc=o.dis?'#8a8070':kind==='tag'?'#3a2614':kind==='metal'||kind==='cap'?'#f4ecd8':primary?'#f2e4c4':CREAM;
+  const tc=o.dis?'#b4aa94':kind==='tag'?'#3a2614':kind==='metal'||kind==='cap'?'#f4ecd8':primary?'#f2e4c4':CREAM;
   const tw=kind==='cap'?w:kind==='tall'||kind==='tallL'?w*.66:w-(kind==='sign'?h*.8:kind==='tag'?Math.min(h*.34,w*.2)*1.6:16);let sz=kind==='cap'?o.sz||14:Math.min(o.sz||16,h*.46);
   ctx.font=sz+'px '+(kind==='tag'?F_MARK:F_STEN);const lw=ctx.measureText(label).width;if(lw>tw)sz=Math.max(sz*.72,sz*tw/lw);
   const lines=String(label).split('\n');
@@ -179,5 +180,5 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.rect(x,y,w,h);}
 function hudPanel(x,y,w,h){plate(x,y,w,h);}
 function modalCard(w,h,dim,yOff){btns.push({x:0,y:0,w:VW,h:VH,fn:()=>{}});ctx.fillStyle='rgba(0,0,0,'+(dim===undefined?.62:dim)+')';ctx.fillRect(0,0,VW,VH);
   const x=(VW-w)/2,y=(VH-h)/2+(yOff||0);paper(x,y,w,h);tape(x+22,y+2,44,-.35);tape(x+w-22,y+2,44,.3);PAPER=true;return{x,y};}
-function chip(x,y,w,h,label,val,col){plate(x,y,w,h);T(label,x+9,y+h/2+1,9.5,'#9a958a','left','normal');TS(String(val),x+w-8,y+h/2+1,17,col&&col!==C.txt?col:CREAM,'right');}
+function chip(x,y,w,h,label,val,col){plate(x,y,w,h);T(label,x+9,y+h/2+1,9.5,'#c0bbae','left','normal');TS(String(val),x+w-8,y+h/2+1,17,col&&col!==C.txt?col:CREAM,'right');}
 function loadFonts(){if(!document.fonts||!document.fonts.load)return;Promise.all(['DH Stencil','DH Type','DH Marker'].map(f=>document.fonts.load('20px "'+f+'"'))).then(()=>{FONTS_OK=true;TXC.clear();SFC.clear();SCN=null;MAPCACHE=null;}).catch(()=>{});}

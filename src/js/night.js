@@ -4,9 +4,10 @@ const DEF_P=[54,262],CREW_POS=[[40,168],[92,214],[44,332],[96,374]];
 function defPos(i){const p=i<0?DEF_P:CREW_POS[i%4];return{x:bxAt(p[1])+p[0],y:p[1]};}
 
 function zombiePool(d,nights){
-  const p=[['normal',100]];
-  if(d>=1||nights>=2)p.push(['runner',d>=1?26+d*4:8]);
-  if(d>=1)p.push(['dog',9+d*2],['crawler',6+d*3]);
+  const p=[['normal',100]],e=Math.min(d,1);
+  p.push(['runner',16+10*e+(d>1?(d-1)*4:0)+(nights>=2?4:0)]);
+  if(d>=.4)p.push(['dog',(e-.3)*13+(d>1?(d-1)*2:0)]);
+  if(d>=.6)p.push(['crawler',(e-.4)*15+(d>1?(d-1)*3:0)]);
   if(d>=1.5)p.push(['screamer',2+d*1.5],['spitter',3+d*2]);
   if(d>=2)p.push(['fat',7+d*2],['riot',3+d*2]);
   if(d>=2.2)p.push(['bloater',2+d*2]);
@@ -24,18 +25,18 @@ function spawnZ(force,opt){
   if(!force&&!opt.extra&&d>=2&&Math.random()<1/14&&t!=='dog'&&t!=='crawler')applyAffix(z,pick(Object.keys(AFFIX)));
   N.zs.push(z);if(opt.extra){N.total++;N.spawned++;}else if(!opt.boss)N.spawned++;return z;
 }
-const NIGHT_K=[17,10.3,1.85],BASE_D=[1,1,2,2,3,3];
+const NIGHT_K=[17,8.2,1.5],BASE_D=[1,1,2,2,3,3];
 function nightTotal(t){let total=(NIGHT_K[0]+NIGHT_K[1]*t.diff+NIGHT_K[2]*t.diff*t.diff+2*t.nights)*(.85+.3*t.pop);
-  total*=1+.15*((t.dang||1)-BASE_D[t.stage]);if(t.tags&&t.tags.includes('quarantine'))total*=1.3;if(t.tags&&t.tags.includes('haven'))total*=.5;
-  if(G.noise)total*=1+.1*G.noise;if(t.final)total*=1.02;return Math.round(total);}
-const AMMO_AUTO=.34,CREW_AMMO=.5;
+  total*=1+.55*clamp(1-t.diff,0,1);total*=1+.15*((t.dang||1)-BASE_D[t.stage]);if(t.tags&&t.tags.includes('quarantine'))total*=1.3;if(t.tags&&t.tags.includes('haven'))total*=.5;
+  if(G.noise)total*=1+.1*G.noise;if(t.final)total*=.84;return Math.round(total);}
+const AMMO_AUTO=.34,CREW_AMMO=.5,BODY_MUL=.62;
 function wi(id){if(!N.wi[id])N.wi[id]=wInst(id);return N.wi[id];}
 function wInst(id){
-  const w=WEAPONS[id],a=(G.att&&G.att[id])||{},px=G.pfx&&G.pfx[id],o=Object.assign({},w);o.hsm=w.hsm||2.2;o.sil=!!w.sil;o.wear=1;o.luck=0;{const cn=G.cond&&G.cond[id]!==undefined?G.cond[id]:100;o.dmg*=.85+.15*cn/100;}
+  const w=WEAPONS[id],a=(G.att&&G.att[id])||{},px=G.pfx&&G.pfx[id],o=Object.assign({},w);o.hsm=w.hsm||2.2;o.sil=!!w.sil;o.wear=1;o.luck=0;{const cn=G.cond&&G.cond[id]!==undefined?G.cond[id]:100;o.dmg*=1-condPen(cn)/100;}
   if(a.muzzle==='suppressor'){o.sil=true;o.dmg*=.95;}if(a.muzzle==='comp')o.spr*=.6;
   if(a.optic==='reddot')o.spr*=.8;if(a.optic==='scope'){o.rng*=1.3;o.hsm*=1.15;}
   if(a.mag==='extmag')o.mag=Math.round(o.mag*1.5);if(a.mag==='drum'){o.mag*=2;o.rel*=1.2;}
-  if(a.grip==='foregrip')o.rel*=.8;if(a.grip==='stock')o.spr*=.8;
+  if(a.grip==='foregrip')o.spr*=o.auto?.7:.92;if(a.grip==='stock')o.spr*=.8;
   if(px==='rusty'){o.dmg*=.85;o.wear=1.5;}if(px==='tuned')o.rate*=1.15;if(px==='heavy'){o.dmg*=1.2;o.rate*=.9;}if(px==='lucky')o.luck=.1;
   return o;
 }
@@ -52,8 +53,10 @@ function atkCount(){let n=0;for(const z of N.zs)if(!z.dead&&z.atk)n++;return n;}
 function startNight(){
   syncThrown();validateLoad();const t=G.town,d=t.diff;G.newW=[];
   sceneFor(t.inside);resetDecals();
-  const total=nightTotal(t),dur=44+d*2,sched=[],pre=clamp(Math.round(total*.16),3,9);for(let i=0;i<total-pre;i++)sched.push(rnd(.5,dur));
-  const swarm=dur*.62;for(let i=0;i<Math.floor(total*.14);i++)sched[i]=swarm+rnd(-1.2,1.2);
+  const total=nightTotal(t),dur=36+d*3,sched=[],pre=clamp(Math.round(total*.16),3,9),swarm=dur*rnd(.55,.68);
+  // the dead come in packs of 1-4, with one big surge
+  let left=total-pre;const surge=Math.floor(total*.22);for(let i=0;i<surge;i++)sched.push(swarm+rnd(-1.4,1.4));left-=surge;
+  while(left>0){const k=Math.min(left,ri(1,3+(d>=1.5?1:0))),t0=rnd(.5,dur);for(let i=0;i<k;i++)sched.push(t0+rnd(0,1.1));left-=k;}
   sched.sort((a,b)=>a-b);
   const slots=G.load.you.filter(Boolean);if(!slots.some(id=>WEAPONS[id].inf))slots.push('pistol');
   const pp=defPos(-1),forts=G.forts||[];
@@ -106,13 +109,12 @@ function hurtZ(z,d,head,hx,hy,dx,dy,o){
   let dm=d;if(z.t==='riot'&&!head&&!o.fire)dm*=.12;
   if(o.rk==='ap'){arm=1;if(D.armor||z.aff==='armoured'||z.big>1||z.t==='riot')dm*=1.5;}
   if(o.rk==='hp')dm*=(D.armor||z.aff==='armoured'||z.big>1||z.t==='riot')?.7:1.25;
-  if(head){let hm=o.hsm||2.2;if(D.armor&&o.rk!=='ap')hm=Math.min(hm,1.3);hm*=1+(hasR('hunter')?.25:0)+(N.flare>0?(hasR('lamp')?.5:.25):0)+(N.flood?(hasR('lamp')?.3:.15):0);dm*=hm;}else dm*=arm;
+  if(head){let hm=o.hsm||2.2;if(D.armor&&o.rk!=='ap')hm=Math.min(hm,1.3);hm*=1+(hasR('hunter')?.25:0)+(N.flare>0?(hasR('lamp')?.5:.25):0)+(N.flood?(hasR('lamp')?.3:.15):0);dm*=hm;}else dm*=arm*(o.fire?1:BODY_MUL);
   if(o.lucky&&Math.random()<o.lucky)dm*=2;
   if(o.rk==='inc'||o.burn)z.burn=Math.max(z.burn,o.burnT||4);
   z.hp-=dm;z.hit=.06;z.noHeal=3;sfx(head?'head':'hit');
   if(!z.atk&&!z.big){z.x-=Math.min(7,dm*.07)*z.s;z.stag=.16;}
   for(let i=0;i<(head?8:4);i++)part(hx,hy,dx*rnd(30,140)+rnd(-50,50),rnd(-150,-10),z.y+rnd(-4,5),i%3?'#6e1712':'#8e2218',rnd(1.6,2.8),true);
-  if(head)N.fx.push({k:'txt',x:z.x,y:hy-16,s:'HEADSHOT',life:.75,max:.75});
   if(z.hp<=0)killZ(z,head,hx,hy);
 }
 function explode(x,y,r,dmg,o){
@@ -186,7 +188,6 @@ function updateNight(dt){
   if(N.banner>0){N.banner-=dt;return;}
   N.t+=dt;N.tapBuf=Math.max(0,N.tapBuf-dt);N.noAmmo=Math.max(0,N.noAmmo-dt);N.warn=Math.max(0,N.warn-dt);N.mlight=Math.max(0,N.mlight-dt);N.flare=Math.max(0,N.flare-dt);
   while(N.sched.length&&N.sched[0]<=N.t){N.sched.shift();spawnZ();}
-  if(!N.warned&&N.t>N.swarmAt-3){N.warned=true;N.warn=2.4;sfx('groan');setTimeout(()=>sfx('groan'),300);}
   if(Math.random()<dt*.5*Math.min(1,N.zs.length/6))sfx('groan');
   bossLogic(dt);
   // player
@@ -215,8 +216,8 @@ function updateNight(dt){
     const rm=cw.melee?1.35:c.tower?1.4:1;let tg=null,ts=-1e9;for(const z of N.zs){if(z.dead||z.x<20)continue;if(c.x-z.x<cw.rng*rm){const s=z.x+((z.t==='screamer'||z.t==='spitter')?220:0)+(z.boss?300:0);if(s>ts){ts=s;tg=z;}}}
     if(tg&&(cm?payRes(c.cur,CREW_AMMO*thr):true)){const sh=shoulder(c),hp=zParts(tg).h,rk=cm?roundFor(c.cur):'std';c.ang=Math.atan2(hp[1]+12*tg.s-sh.y,hp[0]-sh.x);
       if(cm)payRound(c.cur,rk,CREW_AMMO*thr);if(cm)wearGun(c,c.cur);
-      shoot(c,c.cur,c.ang,{crew:1,loud:c.pk.includes('loud'),spr:(ace?.9:1.9)*(c.pk.includes('nervous')&&N.zs.length>8?1.6:1),dmg:(ace?1.15:.9)*c.dmgm,round:rk,rngMul:rm,tx:tg.x,ty:tg.y});c.mag--;
-      c.cd=(1/(cw.rate*.32)+rnd(.2,.7))*(quick?.8:1)*woundM;if(c.mag<=0)c.rl=cw.rel*1.6*(quick?.5:1);}
+      shoot(c,c.cur,c.ang,{crew:1,loud:c.pk.includes('loud'),spr:(ace?.9:1.9)*(c.pk.includes('nervous')&&N.zs.length>8?1.6:1),dmg:(ace?1.08:.8)*c.dmgm,round:rk,rngMul:rm,tx:tg.x,ty:tg.y});c.mag--;
+      c.cd=(1/(cw.rate*.28)+rnd(.3,.8))*(quick?.8:1)*woundM;if(c.mag<=0)c.rl=cw.rel*1.6*(quick?.5:1);}
   }
   // fire patches and burning
   for(const f of N.fires){f.t-=dt;f.k-=dt;if(f.k<=0){f.k=.4;for(const z of N.zs)if(!z.dead&&Math.hypot(z.x-f.x,(z.y-f.y)*2.2)<f.r){z.burn=Math.max(z.burn,3);hurtZ(z,9,false,z.x,z.y-30*z.s,0,-1,{fire:1,burn:1});}}}
@@ -275,7 +276,7 @@ function bossLogic(dt){
   if(N.boss==='butcher'&&!N.bossSpawned&&N.t>=N.bossAt){N.bossSpawned=true;N.warn=2.6;spawnZ('fat',{boss:'butcher',big:1.55,hp:1250*(1+.1*t.diff),adm:6,ati:1.4,x:-60});fxText(120,200,'THE BUTCHER');sfx('scream');}
   if(N.boss==='choir'&&!N.bossSpawned&&N.t>=N.bossAt){N.bossSpawned=true;spawnZ('screamer',{boss:'choir',big:1.25,hp:300*(1+.1*t.diff),x:-60,y:(LANE_T+LANE_B)/2});fxText(120,200,'THE CHOIR');sfx('scream');}
   if(N.boss==='harbor'&&!N.bossSpawned){N.bossSpawned=true;}
-  if(N.boss==='harbor'){if(!N.p2&&N.t>=N.dur*.35){N.p2=true;spawnZ('armored',{boss:'jugg',big:1.45,hp:950,adm:4,ati:1.5,x:-60});fxText(120,200,'THE JUGGERNAUT');sfx('scream');}
+  if(N.boss==='harbor'){if(!N.p2&&N.t>=N.dur*.35){N.p2=true;spawnZ('armored',{boss:'jugg',big:1.45,hp:800,adm:4,ati:1.55,x:-60});fxText(120,200,'THE JUGGERNAUT');sfx('scream');}
     if(!N.p3&&N.t>=N.dur*.68){N.p3=true;for(let k=0;k<3;k++)spawnZ('bloater',{extra:1,x:-40-k*50});fxText(120,200,'BLOATERS');sfx('scream');}}
   for(const z of N.zs)if(z.boss==='choir'&&!z.dead){z.callT-=dt;if(z.callT<=0){z.callT=15;for(let k=0;k<8;k++)spawnZ(k%3?'normal':'runner',{extra:1,x:-30-k*18});fxText(z.x,z.y-110*z.s,'THE CHOIR CALLS');sfx('scream');}}
 }
@@ -354,14 +355,14 @@ function renderNightHUD(tm){
   const t=G.town,P=N.P;
   hudPanel(PADL,8,170,40);T('BARRICADE',PADL+10,19,10,C.dim,'left','normal');T(Math.ceil(N.bar)+' / '+N.barMax,PADL+160,19,11,N.bar<N.barMax*.3?C.red:C.txt,'right');
   bar(PADL+10,30,150,8,N.bar/N.barMax,N.bar/N.barMax>.35?'#a8884e':C.red,'rgba(0,0,0,.6)');
-  hudPanel(PADL+176,8,126,40);T('DEAD',PADL+196,19,9,C.dim,'center','normal');TS(String(Math.max(0,N.total-N.kills)),PADL+196,34,15,C.txt,'center');
+  hudPanel(PADL+176,8,126,40);T('KILLS',PADL+196,19,9,C.dim,'center','normal');TS(String(N.kills),PADL+196,34,15,C.txt,'center');
   icon('ammo',PADL+232,28,1,'#cfc4a8');T('AMMO',PADL+268,19,9,C.dim,'center','normal');TS(String(Math.floor(N.ammo)),PADL+268,34,15,N.ammo<15?'#d8664c':C.txt,'center');
   const pc={x:VW-PADR-20,y:28};hudPanel(pc.x-20,8,40,40);ctx.fillStyle=C.txt;ctx.fillRect(pc.x-5,pc.y-6,3.4,12);ctx.fillRect(pc.x+1.6,pc.y-6,3.4,12);
   btns.push({x:pc.x-24,y:0,w:48,h:56,fn:()=>{N.paused=true;}});
   const ns=P.slots.length,right=VW-PADR-48,avail=right-(PADL+310),sw=Math.min(140,(avail-6*(ns-1))/ns);
   P.slots.forEach((id,i)=>{const x=right-(ns-i)*(sw+6),y=8,w=wi(id),W0=WEAPONS[id],act=i===N.slot,dry=!canAfford(id),rk=roundFor(id);
     plate(x,y,sw,40);if(act){ctx.fillStyle='rgba(200,150,60,.85)';ctx.fillRect(x+3,y+4,4,32);sprayLine(x+10,y+37,x+sw-12,y+36,1.6,'rgba(210,160,70,.7)');}
-    const mode=rk!=='std'?ROUNDS[rk].l:W0.melee?'MELEE':w.auto?'AUTO':'TAP',mw=sw>=100?ctx.measureText(mode).width*.8+8:0;T(fitText(sw<110?SHORT[id]:wLabel(id),sw-(sw<100?16:22)-mw,11.5,'stencil'),x+12,y+12,11.5,dry?'#9a6a5a':act?'#e0b060':'#cfc6b2','left','stencil');if(sw>=100)T(mode,x+sw-9,y+12,8.5,rk!=='std'?'#e0b060':'#8f8a80','right','normal');
+    const mode=rk!=='std'?ROUNDS[rk].l:W0.melee?'MELEE':w.auto?'AUTO':'TAP',mw=sw>=100?ctx.measureText(mode).width*.8+8:0;T(fitText(sw<110?SHORT[id]:wLabel(id),sw-(sw<100?16:22)-mw,11.5,'stencil'),x+12,y+12,11.5,dry?'#9a6a5a':act?'#e0b060':'#cfc6b2','left','stencil');if(sw>=100)T(mode,x+sw-9,y+12,8.5,rk!=='std'?'#e0b060':'#b7b2a6','right','normal');
     const mg=P.mags[id],rel=act&&P.rl>0,k2=W0.res;
     if(dry)T('NO AMMO',x+12,y+29,11,'#d8664c','left','stencil');
     else if(W0.melee)T(N.cond[id]!==undefined?'wear '+Math.round(100-N.cond[id])+'%':'ready',x+12,y+29,11,'#e6dcc6','left','normal');
@@ -380,10 +381,9 @@ function renderNightHUD(tm){
   ell(rc.x+rc.r*.35,rc.y+rc.r*.3,7,4,.6,'rgba(120,60,25,.35)');
   if(P.rl>0){ctx.beginPath();ctx.arc(rc.x,rc.y,rc.r-9,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-P.rl/wi(P.rlId).rel));ctx.strokeStyle='#d8a850';ctx.lineWidth=4;ctx.stroke();}
   TS('RELOAD',rc.x,rc.y+1,10.5,'#e6dcc6','center');ctx.globalAlpha=1;btns.push({x:rc.x-34,y:rc.y-34,w:68,h:68,fn:startReload});
-  if(N.warn>0){ctx.globalAlpha=clamp(N.warn,0,1);TS('THEY ARE COMING IN NUMBERS',VW/2-60,VH*.2,19,'#c8583c','center');ctx.globalAlpha=1;}
   if(N.banner>0){const a=clamp(N.banner/.6,0,1);ctx.globalAlpha=a;ctx.fillStyle='rgba(0,0,0,.65)';jagRect(-10,VH*.3,VW+20,92,6,srand(3));ctx.fill();
     TS(t.final?'THE LAST STAND':'NIGHT '+(t.nights+1),VW/2,VH*.3+34,36,'#d8a04a','center');sprayLine(VW/2-110,VH*.3+56,VW/2+110,VH*.3+55,2,'rgba(170,50,35,.8)');
-    T(t.final?'Hold the terminal until the boats are loaded.':'Holed up in '+INT[t.inside].where+'. '+N.total+' dead are coming.',VW/2,VH*.3+74,13,'#d8cfb8','center','normal');ctx.globalAlpha=1;}
+    T(t.final?'Hold the terminal until the boats are loaded.':'Holed up in '+INT[t.inside].where+'.',VW/2,VH*.3+74,13,'#d8cfb8','center','normal');ctx.globalAlpha=1;}
   if(N.over>0)TS('THE BARRICADE HAS FALLEN',VW/2,VH*.45,32,'#c8432e','center');
   if(N.paused){const m=modalCard(300,190);TS('PAUSED',m.x+150,m.y+36,26,C.txt,'center');
     btn(m.x+40,m.y+70,220,44,'Resume',()=>{N.paused=false;},{sz:17});
