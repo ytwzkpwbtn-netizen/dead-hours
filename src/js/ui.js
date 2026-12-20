@@ -161,7 +161,7 @@ function btn(x,y,w,h,label,fn,o){o=o||{};btns.push({x:x+BTNOX,y,w,h,fn,dis:o.dis
   else if(lines.length>1){const lh=sz*1.15;lines.forEach((ln,k)=>TS(fitText(ln,tw,sz,'stencil'),w/2+ox,h/2+(k-(lines.length-1)/2)*lh+(o.sub?-8:0),sz,tc,'center'));}
   else if(kind==='tag')T(fitText(label,tw,sz+1,'marker'),w/2+ox,h/2+(o.sub?-6:1),sz+1,o.dis?'#6a604e':'#2e1e10','center','marker');
   else TS(fitText(label,tw,sz,'stencil'),w/2+ox,h/2+(o.sub?-6:1),sz,tc,'center');
-  if(o.sub)T(fitText(o.sub,tw,10.5,'normal'),w/2+ox,lines.length>1?h/2+(lines.length*sz*1.15)/2+4:h/2+10,10.5,o.dis?'#6a6258':kind==='tag'?'#5a4428':'#d6c8a6','center','normal');
+  if(o.sub)T(fitText(o.sub,tw,10.5,'normal'),w/2+ox,lines.length>1?h/2+(lines.length*sz*1.15)/2+4:h/2+10,10.5,o.dis?'#6a6258':kind==='tag'?'#3e2c16':'#d6c8a6','center','normal');
   ctx.restore();PAPER=wasP;}
 /* scrap-metal plates with cut corners for HUD panels and counters */
 function plate(x,y,w,h){blit(surface('plate2',w,h,seedOf(x,y,w,h),(W,H,r)=>{const P=shapePts('metal',W,H,r);

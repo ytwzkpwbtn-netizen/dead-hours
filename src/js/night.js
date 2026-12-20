@@ -361,7 +361,7 @@ function renderNightHUD(tm){
   const ns=P.slots.length,right=VW-PADR-48,avail=right-(PADL+310),sw=Math.min(140,(avail-6*(ns-1))/ns);
   P.slots.forEach((id,i)=>{const x=right-(ns-i)*(sw+6),y=8,w=wi(id),W0=WEAPONS[id],act=i===N.slot,dry=!canAfford(id),rk=roundFor(id);
     plate(x,y,sw,40);if(act){ctx.fillStyle='rgba(200,150,60,.85)';ctx.fillRect(x+3,y+4,4,32);sprayLine(x+10,y+37,x+sw-12,y+36,1.6,'rgba(210,160,70,.7)');}
-    T(fitText(sw<110?SHORT[id]:wLabel(id),sw-(sw<100?16:44),12,'stencil'),x+12,y+12,12,dry?'#9a6a5a':act?'#e0b060':'#cfc6b2','left','stencil');if(sw>=100)T(rk!=='std'?ROUNDS[rk].l:W0.melee?'MELEE':w.auto?'AUTO':'TAP',x+sw-9,y+12,9,rk!=='std'?'#e0b060':'#8f8a80','right','normal');
+    const mode=rk!=='std'?ROUNDS[rk].l:W0.melee?'MELEE':w.auto?'AUTO':'TAP',mw=sw>=100?ctx.measureText(mode).width*.8+8:0;T(fitText(sw<110?SHORT[id]:wLabel(id),sw-(sw<100?16:22)-mw,11.5,'stencil'),x+12,y+12,11.5,dry?'#9a6a5a':act?'#e0b060':'#cfc6b2','left','stencil');if(sw>=100)T(mode,x+sw-9,y+12,8.5,rk!=='std'?'#e0b060':'#8f8a80','right','normal');
     const mg=P.mags[id],rel=act&&P.rl>0,k2=W0.res;
     if(dry)T('NO AMMO',x+12,y+29,11,'#d8664c','left','stencil');
     else if(W0.melee)T(N.cond[id]!==undefined?'wear '+Math.round(100-N.cond[id])+'%':'ready',x+12,y+29,11,'#e6dcc6','left','normal');

@@ -1,7 +1,7 @@
 /* ---------- town map: a generated street layout with buildings on lots along the roads ---------- */
-const MH=340;
-function mapArea(){const panelW=196,px=VW-PADR-panelW,mw=px-12-PADL;return{x:PADL,y:54,w:mw,h:VH-60};}
-function mapW(){const A=mapArea();return clamp(MH*A.w/A.h,430,680);}
+const MH=252,TOPH=40,BOTH=56;
+function mapArea(){return{x:PADL,y:TOPH,w:VW-PADL-PADR,h:VH-TOPH-BOTH};}
+function mapW(){const A=mapArea();return clamp(MH*A.w/A.h,430,800);}
 // footprint [along the road, depth], setback from the kerb (parking, front yards)
 const FOOT={bunker:[34,26],farm:[44,30],diner:[46,32],hardware:[58,40],house:[34,26],apt:[50,38],corner:[40,30],mart:[80,50],bank:[44,34],gun:[40,30],police:[60,44],army:[66,46],gas:[62,40],clinic:[52,38]};
 const SETBACK={bunker:10,farm:14,diner:18,hardware:16,house:10,apt:8,corner:16,mart:30,bank:12,gun:10,police:16,army:12,gas:8,clinic:12};
@@ -55,7 +55,7 @@ function roadsFor(kind,lay,r,MW,yMax,harbor){
   return{roads,creek};
 }
 function genTownMap(t){
-  const MW=Math.round(mapW()),r=srand(hashStr(t.n)+t.stage*131),kind=t.kind||'town',harbor=kind==='city',yMax=harbor?272:MH;
+  const MW=Math.round(mapW()),r=srand(hashStr(t.n)+t.stage*131),kind=t.kind||'town',harbor=kind==='city',yMax=harbor?Math.round(MH*.88):MH;
   const {roads,creek}=roadsFor(kind,t.lay||0,r,MW,yMax,harbor);
   const blockers=roads.map(rd=>({pts:rd.pts,w:rd.w})).concat(creek?[{pts:creek.pts,w:creek.w+6}]:[]);
   // candidate lots along both sides of every road
@@ -63,7 +63,7 @@ function genTownMap(t){
   for(const rd of roads)for(let i=0;i<rd.pts.length-1;i++){const a=rd.pts[i],b=rd.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
     for(let d=0;d<L;d+=12)for(const sd of[-1,1])slots.push({px:a[0]+(b[0]-a[0])*d/L,py:a[1]+(b[1]-a[1])*d/L,ang,sd,rw:rd.w,main:!!rd.main,lane:!!rd.lane,j:r()});}
   const placed=[],bld=[];
-  const fits=c=>{if(c.x<Math.max(c.w,c.h)/2+4||c.x>MW-Math.max(c.w,c.h)/2-4||c.y<Math.max(c.w,c.h)/2+2||c.y>yMax-Math.max(c.w,c.h)/2-2)return false;
+  const GZ={x:0,y:0,w:150,h:30},fits=c=>{const e=Math.max(c.w,c.h)/2;if(c.x-e<GZ.x+GZ.w&&c.y-e<GZ.y+GZ.h)return false;if(c.x<Math.max(c.w,c.h)/2+4||c.x>MW-Math.max(c.w,c.h)/2-4||c.y<Math.max(c.w,c.h)/2+2||c.y>yMax-Math.max(c.w,c.h)/2-2)return false;
     for(const p of placed)if(obbHit(c,p,c.pad))return false;
     for(const q of obbPts(c,2))for(const bl of blockers)if(lineDist(q[0],q[1],bl.pts)<bl.w/2+1.5)return false;return true;};
   const order=t.bs.map((b,i)=>i).sort((i,j)=>FOOT[t.bs[j].type][0]*FOOT[t.bs[j].type][1]-FOOT[t.bs[i].type][0]*FOOT[t.bs[i].type][1]);
@@ -78,9 +78,9 @@ function genTownMap(t){
     if(!got)got={x:MW/2,y:yMax/2,w:F[0]*.7,h:F[1]*.7,a:0,fy:1,sb:2,pad:0};
     placed.push(got);bld[i]=got;
   }
-  return{w:MW,roads,creek,harbor,yMax,bld,kind,seed:hashStr(t.n)};
+  return{w:MW,mh:MH,roads,creek,harbor,yMax,bld,kind,seed:hashStr(t.n)};
 }
-function townMap(t){if(!t.map||!t.map.w||!t.map.bld||t.map.bld.length!==t.bs.length)t.map=genTownMap(t);return t.map;}
+function townMap(t){if(!t.map||!t.map.w||t.map.mh!==MH||!t.map.bld||t.map.bld.length!==t.bs.length)t.map=genTownMap(t);return t.map;}
 
 /* ---------- map drawing (map units; caller sets the transform) ---------- */
 function roadPath(pts){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);}
@@ -173,9 +173,7 @@ function drawTownMap(x0,y0,w,h){
   const key=t.n+'|'+FONTS_OK+'|'+t.bs.map(b=>b.searched?1:0).join('');
   if(!MAPCACHE||MAPCACHE.key!==key){const c=makeCanvas(Mp.w*2.4,MH*2.4);withCtx(c,2.4,()=>drawMapBase(t));MAPCACHE={key,c};}
   const mw=Mp.w*X.s,mh=MH*X.s;
-  paper(X.ox-6,X.oy-6,mw+12,mh+12,'#d3c39f');
-  ctx.drawImage(MAPCACHE.c,X.ox,X.oy,mw,mh);ctx.strokeStyle='rgba(40,25,12,.6)';ctx.lineWidth=1;ctx.strokeRect(X.ox,X.oy,mw,mh);
-  tape(X.ox+6,X.oy+2,40,-.7);tape(X.ox+mw-6,X.oy+2,40,.7);tape(X.ox+6,X.oy+mh-2,40,.7);tape(X.ox+mw-6,X.oy+mh-2,40,-.7);
+  ctx.drawImage(MAPCACHE.c,X.ox,X.oy,mw,mh);ctx.strokeStyle='rgba(20,12,6,.85)';ctx.lineWidth=2;ctx.strokeRect(X.ox,X.oy,mw,mh);
   const tk=G.tick||[],free=freeHours(),bd={x:x0+3,y:y0+3,w:w-6,h:h-6};
   const items=t.bs.map((b,i)=>{const B=Mp.bld[i],P=bldScreen(B,X),ext=(Math.abs(Math.sin(B.a))*B.w+Math.abs(Math.cos(B.a))*B.h)/2*X.s,hx=(Math.abs(Math.cos(B.a))*B.w+Math.abs(Math.sin(B.a))*B.h)/2*X.s;
     ctx.font='12px '+F_MARK;const nm=BT[b.type].n,tw=ctx.measureText(nm).width;return{b,B,P,ext,hx,i,nm,tw,lw:tw+(b.searched?14:34),lh:17};});
@@ -199,7 +197,6 @@ function drawTownMap(x0,y0,w,h){
     if(!b.searched){const hk=BT[b.type].hint;if(hk)hintIcon(hk,P.x,P.y);if(on)markerTick(P.x+rad*.75,P.y-rad*.7,11,INK.red);}
   });
   btns.push({x:x0,y:y0,w,h,fn:null,map:true});
-  if(canTravel()&&!G.ui){const bw=104,bx=X.ox+mw-bw-10,by=X.oy+10;btn(bx,by,bw,32,'Travel',openWorld,{kind:'sign',line:C.amber,sz:13});}
 }
 function mapTap(p){
   if(G.ui)return;const i=hitBuilding(p);if(i<0)return;const b=G.town.bs[i];G.tick=G.tick||[];

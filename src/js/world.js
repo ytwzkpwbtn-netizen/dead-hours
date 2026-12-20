@@ -1,7 +1,7 @@
 /* ---------- the county map: towns, dashed roads, choose where to go next ---------- */
 let WMCACHE=null;
 function openWorld(){if(G.ui)return;WM.key=false;G.sel=null;const r=outRoutes().filter(routeOk);if(r.length===1)G.sel=r[0].b;setState('world');sfx('tap');}
-function wmGeom(){const cw=214,mx=PADL,my=46,mw=VW-PADL-PADR-cw-12,mh=VH-my-8;return{mx,my,mw,mh,cx:mx+mw+12,cw};}
+function wmGeom(){const mx=PADL,my=40,mw=VW-PADL-PADR,mh=VH-my-6;return{mx,my,mw,mh};}
 function nodeXY(n,g){return{x:g.mx+34+n.x*(g.mw-68),y:g.my+26+n.y*(g.mh-52)};}
 function wmBase(g){
   const r=srand(G.world.nodes.length*97+G.world.edges.length*13+(G.world.nodes[1]?Math.round(G.world.nodes[1].y*1000):0)),W=g.mw,H=g.mh;
@@ -19,13 +19,12 @@ function wmBase(g){
   ctx.save();ctx.translate(26,30);ctx.strokeStyle='rgba(40,28,18,.6)';ctx.fillStyle='rgba(40,28,18,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,11,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(3.5,0);ctx.lineTo(-3.5,0);ctx.closePath();ctx.fill();ctx.font='8px '+F_STEN;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',0,-20);ctx.restore();
 }
 function dashedLine(a,b,w,col,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';if(dash)ctx.setLineDash(dash);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2+(a.y===b.y?6:0);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(mx+(b.y-a.y)*.08,my-(b.x-a.x)*.04,b.x,b.y);ctx.stroke();ctx.restore();}
-const WM={key:false};
-const NODE_R={village:5,rural:7,town:9,city:9},DANG_W=['','Low','Medium','High'],LOOT_W=['','Basic','Fair','Good','Military','Best'];
+const WM={key:false,cardIx:0,lastSel:null};
+const NODE_R={village:5,rural:7,town:9,city:9},DANG_W=['','Low','Medium','High'],LOOT_W=['','Poor','Fair','Good','Great','Best'];
 function dangerOf(n){return nodeTagsVisible(n)?n.dang:BASE_DANG[n.layer];}
 function renderWorld(){
   btns=[];drawTable();const g=wmGeom(),W=G.world;
-  TS('THE ROAD TO HARBOR CITY',PADL+4,22,20,CREAM);
-  T('Day '+G.day+' of '+DAYS_LIMIT,VW-PADR,22,11.5,'#c8bc9e','right','normal');
+  btns.push({x:g.mx,y:g.my,w:g.mw,h:g.mh,fn:()=>{if(G.sel!==null&&G.sel!==undefined){G.sel=null;sfx('tap');}}});
   const key=VW+'|'+FONTS_OK+'|'+W.nodes.length;
   if(!WMCACHE||WMCACHE.key!==key){const c=makeCanvas((g.mw+16)*2,(g.mh+16)*2);withCtx(c,2,()=>{ctx.translate(8,8);wmBase(g);});WMCACHE={key,c};}
   ctx.drawImage(WMCACHE.c,g.mx-8,g.my-8,g.mw+16,g.mh+16);
@@ -74,32 +73,45 @@ function renderWorld(){
   for(const q of toks){const e=q.e,opt=e.a===G.at,d=roadDays(e),col=opt?INK.red:INK.txt;labelTape(q.x,q.y,q.w,q.h,e.a*7+e.b,opt?'rgba(236,214,150,.98)':'rgba(222,208,160,.85)');
     roadGlyph(e.type,q.x+10,q.y+8,.95,opt?'#8a2a1e':ROADCOL[e.type]);T(d+'d',q.x+q.w-9,q.y+8.5,10.5,col,'center','marker');
     if(opt&&routeOk(e))btns.push({x:q.x-4,y:q.y-4,w:q.w+8,h:q.h+8,fn:()=>{G.sel=e.b;sfx('tap');}});}
-  // the route card
-  const cx=g.cx,cw=g.cw;paper(cx,g.my,cw,g.mh);tape(cx+cw/2,g.my+2,44,.05);PAPER=true;
+  // header board
+  board(-8,-4,VW+16,g.my-1,'dark');TS('THE ROAD TO HARBOR CITY',PADL+6,22,19,CREAM);
+  {const x=VW-PADR-6;T('Day '+G.day+' of '+DAYS_LIMIT,x,15,12,'#d8ccb0','right','normal');icon('food',x-70,29,.8,'#cfc4a8');T(String(G.food),x-60,29,12,G.food<eatersOn(G.day+1)*2?'#d06a50':CREAM,'left','marker');icon('surv',x-26,29,.8,'#cfc4a8');T(String(partySize()),x-16,29,12,CREAM,'left','marker');}
+  WM.card=null;
+  // the trip card: opens beside the chosen town, wherever it covers the least
   const e=outs.find(x=>x.b===G.sel);
-  if(!e){TS('WHERE NEXT?',cx+cw/2,g.my+30,17,INK.txt,'center');
-    wrap('Tap a town joined to yours by a red road.',cw-30,11,'normal').forEach((l,k)=>T(l,cx+15,g.my+54+k*14,11,INK.dim,'left','normal'));
-    outs.forEach((o,k)=>{const n=W.nodes[o.b],y=g.my+96+k*50,d=roadDays(o),cost=travelCost(d),ok=routeOk(o);
-      ctx.fillStyle='rgba(70,48,24,.08)';ctx.fillRect(cx+10,y-14,cw-20,44);ctx.strokeStyle='rgba(60,40,20,.3)';ctx.lineWidth=1;ctx.strokeRect(cx+10,y-14,cw-20,44);
-      roadGlyph(o.type,cx+24,y+1,1.1);T(fitText(n.name,cw-70,13,'marker'),cx+40,y,13,INK.txt,'left','marker');
-      T(d+' day'+(d>1?'s':''),cx+40,y+17,10.5,INK.dim,'left','normal');icon('food',cx+cw-52,y+16,.7,ok?INK.dim:INK.red);T(String(cost),cx+cw-44,y+17,11,ok?INK.dim:INK.red,'left','marker');
-      btns.push({x:cx+10,y:y-14,w:cw-20,h:44,fn:()=>{G.sel=o.b;sfx('tap');}});});}
-  else{const n=W.nodes[e.b],days=roadDays(e),cost=travelCost(days),R=ROADS[e.type],seen=nodeTagsVisible(n),late=G.day+days>DAYS_LIMIT,short=G.food<cost,dg=dangerOf(n);
-    TS(n.name.toUpperCase(),cx+cw/2,g.my+26,fitText(n.name.toUpperCase(),cw-20,17,'stencil')===n.name.toUpperCase()?17:14,INK.txt,'center');
-    T(n.final?'The last boats leave from here.':'A '+townBlurb(n)+'.',cx+cw/2,g.my+44,10.5,INK.dim,'center','normal');
-    const sec=(y,l)=>{T(l,cx+14,y,9,INK.dim,'left','normal');ctx.strokeStyle='rgba(60,40,20,.22)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+14+ctx.measureText(l).width+8,y);ctx.lineTo(cx+cw-14,y);ctx.stroke();};
-    let y=g.my+64;
-    sec(y,'THE ROAD');roadGlyph(e.type,cx+24,y+16,1.15);T(R.n,cx+40,y+16,13,INK.txt,'left','marker');T(days+' day'+(days>1?'s':''),cx+cw-14,y+16,12,late?INK.red:INK.txt,'right','marker');
-    if(e.type==='washed'){const ok=G.mats>=e.clear;T(ok?'you clear it with '+e.clear+' materials':'needs '+e.clear+' materials, or +1 day',cx+14,y+32,9.5,ok?INK.dim:INK.red,'left','normal');y+=14;}
-    y+=46;sec(y,'FOOD NEEDED');icon('food',cx+24,y+15,1,short?INK.red:INK.txt);T(String(cost),cx+38,y+16,14,short?INK.red:INK.txt,'left','marker');T(short?'you only have '+G.food:late?'too late, day '+(G.day+days):'you have '+G.food,cx+cw-14,y+16,10.5,short||late?INK.red:INK.dim,'right','normal');
-    y+=40;sec(y,'DANGER');skulls(cx+30,y+16,dg,5.6,dg>=3?'rgba(150,32,22,.95)':'rgba(120,52,34,.9)','#e8dcc0',3);T(seen?DANG_W[dg]:DANG_W[dg]+' (guess)',cx+cw-14,y+16,12,dg>=3?INK.red:INK.txt,'right','marker');
-    y+=40;sec(y,'WHAT IS THERE');
-    if(!seen){ctx.fillStyle='rgba(60,44,28,.55)';ctx.beginPath();ctx.arc(cx+24,y+16,6.5,0,7);ctx.fill();T('?',cx+24,y+16.5,10,'#efe4c8','center','marker');T('Not scouted yet',cx+38,y+16,11,INK.dim,'left','normal');y+=22;}
-    else if(!n.tags.length){T('Nothing special',cx+14,y+16,11,INK.dim,'left','normal');y+=22;}
-    else{n.tags.forEach((tg,k)=>{tagBadge(tg,cx+24,y+16+k*20,7);T(TAGS[tg].n,cx+38,y+15+k*20,11.5,INK.txt,'left','marker');});y+=n.tags.length*20+2;}
-    y+=18;sec(y,'LOOT');lootPips(cx+22,y+16,n.tier,'rgba(110,70,22,.95)');T(LOOT_W[n.tier]||'',cx+cw-14,y+16,11.5,INK.txt,'right','marker');
+  if(!e){if(outs.length&&!G.ui){const hw=300;paper(g.mx+g.mw/2-hw/2,g.my+g.mh-36,hw,26);PAPER=true;T('Tap a town on a red road to plan your trip',g.mx+g.mw/2,g.my+g.mh-22,11.5,INK.txt,'center','normal');PAPER=false;}}
+  else{
+    const n=W.nodes[e.b],I=info.get(n.id),days=roadDays(e),cost=travelCost(days),R=ROADS[e.type],seen=nodeTagsVisible(n),late=G.day+days>DAYS_LIMIT,short=G.food<cost,dg=dangerOf(n);
+    const cw=262,pad=13,colW=(cw-2*pad-10)/2+8,mt=sz=>{ctx.font=sz+'px '+F_MARK;};
+    const tl=n.final?[]:seen?n.tags.map(t=>({t,s:TAGS[t].n})):[];let rows=1,tx=0;const tpos=tl.map(o=>{mt(10.5);const wd=15+ctx.measureText(o.s).width+9;if(tx+wd>cw-2*pad&&tx>0){rows++;tx=0;}const p={x:tx,r:rows-1};tx+=wd;return p;});
+    const wash=e.type==='washed'?13:0,extra=n.final||!seen||tl.length?1:0,ch=36+34+wash+24+(extra?rows*19+4:0)+50;
+    const near=I.rect,gx=I.p.x,gy=I.p.y,Y0=g.my+4,Y1=g.my+g.mh-ch-4,cyc=y=>clamp(y,Y0,Math.max(Y0,Y1));
+    const cands=[{x:near.x+near.w+14,y:cyc(gy-ch/2)},{x:near.x-cw-14,y:cyc(gy-ch/2)},{x:gx-cw/2,y:cyc(near.y-ch-8)},{x:gx-cw/2,y:cyc(near.y+near.h+8)}];
+    const grid=[];for(let ix=0;ix<9;ix++)for(let iy=0;iy<4;iy++)grid.push({x:g.mx+8+ix*(g.mw-cw-16)/8,y:Y0+iy*Math.max(0,(Y1-Y0))/3});
+    grid.sort((a,b)=>Math.hypot(a.x+cw/2-gx,a.y+ch/2-gy)-Math.hypot(b.x+cw/2-gx,b.y+ch/2-gy));
+    const hereI=info.get(G.at),cobs=obs.map(o=>Object.assign({},o,{wt:40})).concat(names.map(r=>Object.assign({},r,{wt:22})),toks.map(r=>Object.assign({},r,{wt:9})),
+      [Object.assign({},near,{wt:6000}),Object.assign({},hereI.rect,{wt:4000}),{x:g.mx,y:g.my+g.mh-44,w:190,h:44,wt:200}],
+      names.filter(m=>m.n.id===n.id||m.n.id===G.at||m.n.final).map(r=>Object.assign({},r,{wt:6000})),W.nodes.filter(m=>m.final&&m.id!==n.id).map(m=>Object.assign({},info.get(m.id).rect,{wt:3000})),toks.filter(q=>q.e===e).map(r=>Object.assign({},r,{wt:6000})));
+    if(WM.lastSel!==G.sel){WM.lastSel=G.sel;WM.cardIx=0;}
+    const ranked=[];for(const r of placeRank(cands.concat(grid).map(c=>({x:c.x,y:c.y,w:cw,h:ch})),cobs,{x:g.mx+4,y:g.my+4,w:g.mw-8,h:g.mh-8},6)){if(!ranked.some(q=>Math.abs(q.c.x-r.c.x)<60&&Math.abs(q.c.y-r.c.y)<60))ranked.push(r);if(ranked.length>=4)break;}
+    const pos=ranked[(WM.cardIx||0)%ranked.length].c,cx=pos.x,cy0=pos.y;WM.card={x:cx,y:cy0,w:cw,h:ch};btns.push({x:cx,y:cy0,w:cw,h:ch,fn:()=>{WM.cardIx=((WM.cardIx||0)+1)%ranked.length;sfx('tap');}});
+    paper(cx,cy0,cw,ch);tape(cx+cw/2,cy0+2,40,.05);PAPER=true;
+    if(ranked.length>1)T('tap card to move',cx+cw-10,cy0+ch-9,8,INK.dim,'right','normal');
+    const nm=n.name.toUpperCase(),big=fitText(nm,cw-2*pad,16,'stencil')===nm;TS(nm,cx+cw/2,cy0+22,big?16:13,INK.txt,'center');
+    const xL=cx+pad,xR=cx+pad+colW+8;let y=cy0+34;
+    ctx.strokeStyle='rgba(60,40,20,.22)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+pad,y-4);ctx.lineTo(cx+cw-pad,y-4);ctx.stroke();
+    roadGlyph(e.type,xL+9,y+13,1.05);T(fitText(R.n,colW-22,11.5,'marker'),xL+22,y+9,11.5,INK.txt,'left','marker');T(days+' day'+(days>1?'s':''),xL+22,y+23,10.5,late?INK.red:INK.dim,'left','marker');
+    icon('food',xR+9,y+13,.9,short?INK.red:INK.txt);T(cost+' food',xR+22,y+9,11.5,short?INK.red:INK.txt,'left','marker');T(late?'too late':'you have '+G.food,xR+22,y+23,10,short||late?INK.red:INK.dim,'left','normal');
+    if(wash){const ok=G.mats>=e.clear;T(ok?'clears for '+e.clear+' materials':'needs '+e.clear+' materials, or +1 day',xL,y+37,9,ok?INK.dim:INK.red,'left','normal');y+=wash;}
+    y+=36;skulls(xL+12,y+10,dg,4.8,dg>=3?'rgba(150,32,22,.95)':'rgba(120,52,34,.9)','#e8dcc0',3);T(DANG_W[dg]+(seen?'':' (guess)'),xL+36,y+10,11,dg>=3?INK.red:INK.txt,'left','marker');
+    lootPips(xR+5,y+10,n.tier,'rgba(110,70,22,.95)');T((LOOT_W[n.tier]||'')+' loot',xR+56,y+10,11,INK.txt,'left','marker');
+    if(extra){y+=24;
+      if(n.final)T('The last boats leave from here',xL,y+9,10,INK.dim,'left','normal');
+      else if(!seen){ctx.fillStyle='rgba(60,44,28,.55)';ctx.beginPath();ctx.arc(xL+7,y+9,6,0,7);ctx.fill();T('?',xL+7,y+9.5,9.5,'#efe4c8','center','marker');T('Not scouted yet',xL+19,y+9,10,INK.dim,'left','normal');}
+      else tl.forEach((o,k)=>{const p=tpos[k];tagBadge(o.t,xL+p.x+7,y+9+p.r*19,6.5);T(o.s,xL+p.x+18,y+8+p.r*19,10.5,INK.txt,'left','marker');});}
     PAPER=false;const ok=routeOk(e);
-    btn(cx+12,g.my+g.mh-58,cw-24,46,ok?'Set off':short?'Need '+(cost-G.food)+' more food':'Too late',()=>doTravel(e),{dis:!ok,line:C.amber,kind:'sign',sz:16,sub:ok?'leave '+G.town.n:''});}
+    btn(cx+10,cy0+ch-46,cw-20,38,ok?'Set off':short?'Need '+(cost-G.food)+' more food':'Too late',()=>doTravel(e),{dis:!ok,line:C.amber,kind:'sign',sz:14,sub:ok?'leave '+G.town.n:''});
+  }
   PAPER=false;
   btn(g.mx+10,g.my+g.mh-40,96,32,'Back',()=>{setState('day');},{sz:13,kind:'tag'});
   btn(g.mx+114,g.my+g.mh-40,64,32,'Key',()=>{WM.key=true;sfx('tap');},{sz:13,kind:'tag'});

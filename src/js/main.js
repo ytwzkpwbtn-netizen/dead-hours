@@ -39,11 +39,16 @@ function renderMenu(tm,dt){
 function renderHelp(){
   btns=[];drawTable();const px=PADL+10,pw=VW-PADL-PADR-20;paper(px,10,pw,VH-66);tape(px+pw/2,12,60,.04);PAPER=true;
   TS('HOW TO STAY ALIVE',px+pw/2,34,20,INK.txt,'center');
-  const L=[['The goal','Reach Harbor City before day '+DAYS_LIMIT+' ends. Follow the roads on the county map; longer roads take more days.'],
-    ['Food, materials, ammo','Everyone eats 1 food a day, on the road too. Materials repair the barricade. Guns other than the pistol, chainsaw and bow use ammo.'],
-    ['Days','You get 6 hours, plus 3 for every survivor with you. Tick buildings on the town map and set repair hours, then press Go to next night. When you have food for the road, a Travel arrow appears on the map.'],
-    ['Nights','Drag weapons onto your group in the armory, then slide across to lay traps. Touch and hold to aim. Automatic weapons fire while held; others need a tap per shot. Aim for the head. If the barricade falls, the run is over.']];
-  let y=56;L.forEach(r=>{T(r[0],px+22,y,13.5,INK.red,'left','marker');y+=16;wrap(r[1],pw-44,11,'normal').forEach(l=>{T(l,px+22,y,11,INK.txt,'left','normal');y+=13.5;});y+=5;});
+  const colW=(pw-66)/2,xL=px+22,xR=px+44+colW,top=54;
+  const A=[['The goal','Reach Harbor City before day '+DAYS_LIMIT+' ends. Every road costs days and food, and everyone eats 1 food a day.'],
+    ['Each day','You get 6 hours, plus 3 for every survivor. Tap buildings to search them and set repair hours, tap the barricade to fortify it, then press Go to next night. Events can interrupt the day.'],
+    ['The road','Tap Travel for the county map. Symbols show each road and what waits in each town; the Key button explains them. Skulls mean bigger nights.']];
+  const B=[['Nights','Drag weapons onto survivors in the armory, then slide across to lay traps. Touch and hold to aim. Automatic weapons fire while held; others need a tap per shot. Aim for the head.'],
+    ['Your group','Survivors have classes. Their abilities fire on their own while morale is Steady. A first hit wounds, a second kills. Loud choices raise Noise, which makes the next night bigger.'],
+    ['Guns and gear','Gear upgrades the whole group. Guns wear slowly: overhaul them, fit parts and craft at the workbench. If the barricade falls, the run is over.']];
+  const col=(rows,x)=>{let y=top;rows.forEach(r=>{T(r[0],x,y,14.5,INK.red,'left','marker');y+=17;wrap(r[1],colW,11.8,'normal').forEach(l=>{T(l,x,y,11.8,INK.txt,'left','normal');y+=14.5;});y+=11;});};
+  col(A,xL);col(B,xR);
+  ctx.strokeStyle='rgba(60,40,20,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px+pw/2,top-8);ctx.lineTo(px+pw/2,VH-84);ctx.stroke();
   PAPER=false;btn(VW/2-70,VH-50,140,38,'Back',()=>setState('menu'),{sz:15,kind:'tag'});
 }
 function endCard(rows,y){const w=300,x=VW/2-w/2,h=24+rows.length*22;paper(x,y,w,h);tape(x+w/2,y+2,46,-.05);PAPER=true;
@@ -118,7 +123,7 @@ function frame(ts){
 loadSave();loadFonts();
 window.__dh={get G(){return G;},get N(){return N;},get state(){return state;},set state(v){setState(v);},get M(){return M;},get PG(){return PG;},
   mk:makeTown,newGame,toPrep,startNight,doTravel,openWorld,autoLoadout,validateLoad,placeTrap,trapLeft,trapOk,endNight,upkeep,pressGo,runDay,runDayNow,repairPlus,repairMinus,
-  ac:()=>AC,amb:()=>AMB,audBuild,SND,SND_LVL,TL:()=>TOWNLAB,WM,renderWorld,maxCrew,revealAhead,pickEvent,queueRoadEvents,queueTownEvent,queueDawnEvent,moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
+  btns:()=>btns,VW:()=>VW,VH:()=>VH,townMap,ac:()=>AC,amb:()=>AMB,audBuild,SND,SND_LVL,TL:()=>TOWNLAB,WM,renderWorld,maxCrew,revealAhead,pickEvent,queueRoadEvents,queueTownEvent,queueDawnEvent,moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
   assignWeapon,unassign,holderOf,canHold,freeHours,dayHours,tickedHours,travelCost,outRoutes,routeOk,canTravel,maxRepairH,repairRate,foodDays,eatersOn,nightTotal,ammoCost,
   update(dt){if(state==='day'&&G)updateDay(dt);if(state==='night'&&N)updateNight(dt);},
   searchNow(i){return searchOne(i);},tick(i){mapTapIndex(i);},setBot(b){BOT=b;},zHead(z){return zParts(z).h;},

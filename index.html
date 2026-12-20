@@ -31,7 +31,7 @@ var home=function(){if(window.scrollX||window.scrollY)window.scrollTo(0,0);};
 addEventListener('scroll',home);addEventListener('resize',home);addEventListener('orientationchange',home);
 if(window.visualViewport)visualViewport.addEventListener('resize',home);})();
 'use strict';
-const VERSION='0.9';
+const VERSION='0.9.4';
 const SAVE_KEY='deadhours_v6';
 /* ---------- helpers ---------- */
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -1000,7 +1000,7 @@ function btn(x,y,w,h,label,fn,o){o=o||{};btns.push({x:x+BTNOX,y,w,h,fn,dis:o.dis
   else if(lines.length>1){const lh=sz*1.15;lines.forEach((ln,k)=>TS(fitText(ln,tw,sz,'stencil'),w/2+ox,h/2+(k-(lines.length-1)/2)*lh+(o.sub?-8:0),sz,tc,'center'));}
   else if(kind==='tag')T(fitText(label,tw,sz+1,'marker'),w/2+ox,h/2+(o.sub?-6:1),sz+1,o.dis?'#6a604e':'#2e1e10','center','marker');
   else TS(fitText(label,tw,sz,'stencil'),w/2+ox,h/2+(o.sub?-6:1),sz,tc,'center');
-  if(o.sub)T(fitText(o.sub,tw,10.5,'normal'),w/2+ox,lines.length>1?h/2+(lines.length*sz*1.15)/2+4:h/2+10,10.5,o.dis?'#6a6258':kind==='tag'?'#5a4428':'#d6c8a6','center','normal');
+  if(o.sub)T(fitText(o.sub,tw,10.5,'normal'),w/2+ox,lines.length>1?h/2+(lines.length*sz*1.15)/2+4:h/2+10,10.5,o.dis?'#6a6258':kind==='tag'?'#3e2c16':'#d6c8a6','center','normal');
   ctx.restore();PAPER=wasP;}
 /* scrap-metal plates with cut corners for HUD panels and counters */
 function plate(x,y,w,h){blit(surface('plate2',w,h,seedOf(x,y,w,h),(W,H,r)=>{const P=shapePts('metal',W,H,r);
@@ -1024,13 +1024,14 @@ function loadFonts(){if(!document.fonts||!document.fonts.load)return;Promise.all
 /* ---------- small drawn symbols for the maps (replaces letter codes) + shared label placement ---------- */
 function ovArea(a,b){const w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return w>0&&h>0?w*h:0;}
 // pick the candidate rectangle that overlaps the least. obs: [{x,y,w,h,wt}], bounds: {x,y,w,h}
-function placeRect(cands,obs,bd){
-  let best=null,bc=1e18;
-  cands.forEach((c0,i)=>{const c={x:clamp(c0.x,bd.x,Math.max(bd.x,bd.x+bd.w-c0.w)),y:clamp(c0.y,bd.y,Math.max(bd.y,bd.y+bd.h-c0.h)),w:c0.w,h:c0.h};let cost=i*.6+(Math.abs(c.x-c0.x)+Math.abs(c.y-c0.y))*.5;for(const o of obs)cost+=ovArea(c,o)*(o.wt||1);
-    const out=Math.max(0,bd.x-c.x)+Math.max(0,c.x+c.w-(bd.x+bd.w))+Math.max(0,bd.y-c.y)+Math.max(0,c.y+c.h-(bd.y+bd.h));cost+=out*90;
-    if(cost<bc){bc=cost;best=c;}});
-  return best;
+function placeRank(cands,obs,bd,idxW){
+  const out=[];
+  cands.forEach((c0,i)=>{const c={x:clamp(c0.x,bd.x,Math.max(bd.x,bd.x+bd.w-c0.w)),y:clamp(c0.y,bd.y,Math.max(bd.y,bd.y+bd.h-c0.h)),w:c0.w,h:c0.h};let cost=i*(idxW||.6)+(Math.abs(c.x-c0.x)+Math.abs(c.y-c0.y))*.5;for(const o of obs)cost+=ovArea(c,o)*(o.wt||1);
+    const oo=Math.max(0,bd.x-c.x)+Math.max(0,c.x+c.w-(bd.x+bd.w))+Math.max(0,bd.y-c.y)+Math.max(0,c.y+c.h-(bd.y+bd.h));cost+=oo*90;out.push({c,cost});});
+  out.sort((a,b)=>a.cost-b.cost);return out;
 }
+// pick the candidate rectangle that overlaps the least. obs: [{x,y,w,h,wt}], bounds: {x,y,w,h}
+function placeRect(cands,obs,bd,idxW){return placeRank(cands,obs,bd,idxW)[0].c;}
 function skull(x,y,r,col,eye){
   ctx.save();ctx.translate(x,y);ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,-r*.2,r*.8,Math.PI,0);ctx.lineTo(r*.62,r*.5);ctx.lineTo(r*.3,r*.5);ctx.lineTo(r*.3,r*.85);ctx.lineTo(-r*.3,r*.85);ctx.lineTo(-r*.3,r*.5);ctx.lineTo(-r*.62,r*.5);ctx.closePath();ctx.fill();
   ctx.fillStyle=eye||'#e8dcc0';ctx.beginPath();ctx.arc(-r*.32,-r*.15,r*.22,0,7);ctx.arc(r*.32,-r*.15,r*.22,0,7);ctx.fill();ctx.restore();
@@ -1224,9 +1225,9 @@ function drawLighting(st){
 }
 
 /* ---------- town map: a generated street layout with buildings on lots along the roads ---------- */
-const MH=340;
-function mapArea(){const panelW=196,px=VW-PADR-panelW,mw=px-12-PADL;return{x:PADL,y:54,w:mw,h:VH-60};}
-function mapW(){const A=mapArea();return clamp(MH*A.w/A.h,430,680);}
+const MH=252,TOPH=40,BOTH=56;
+function mapArea(){return{x:PADL,y:TOPH,w:VW-PADL-PADR,h:VH-TOPH-BOTH};}
+function mapW(){const A=mapArea();return clamp(MH*A.w/A.h,430,800);}
 // footprint [along the road, depth], setback from the kerb (parking, front yards)
 const FOOT={bunker:[34,26],farm:[44,30],diner:[46,32],hardware:[58,40],house:[34,26],apt:[50,38],corner:[40,30],mart:[80,50],bank:[44,34],gun:[40,30],police:[60,44],army:[66,46],gas:[62,40],clinic:[52,38]};
 const SETBACK={bunker:10,farm:14,diner:18,hardware:16,house:10,apt:8,corner:16,mart:30,bank:12,gun:10,police:16,army:12,gas:8,clinic:12};
@@ -1280,7 +1281,7 @@ function roadsFor(kind,lay,r,MW,yMax,harbor){
   return{roads,creek};
 }
 function genTownMap(t){
-  const MW=Math.round(mapW()),r=srand(hashStr(t.n)+t.stage*131),kind=t.kind||'town',harbor=kind==='city',yMax=harbor?272:MH;
+  const MW=Math.round(mapW()),r=srand(hashStr(t.n)+t.stage*131),kind=t.kind||'town',harbor=kind==='city',yMax=harbor?Math.round(MH*.88):MH;
   const {roads,creek}=roadsFor(kind,t.lay||0,r,MW,yMax,harbor);
   const blockers=roads.map(rd=>({pts:rd.pts,w:rd.w})).concat(creek?[{pts:creek.pts,w:creek.w+6}]:[]);
   // candidate lots along both sides of every road
@@ -1288,7 +1289,7 @@ function genTownMap(t){
   for(const rd of roads)for(let i=0;i<rd.pts.length-1;i++){const a=rd.pts[i],b=rd.pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
     for(let d=0;d<L;d+=12)for(const sd of[-1,1])slots.push({px:a[0]+(b[0]-a[0])*d/L,py:a[1]+(b[1]-a[1])*d/L,ang,sd,rw:rd.w,main:!!rd.main,lane:!!rd.lane,j:r()});}
   const placed=[],bld=[];
-  const fits=c=>{if(c.x<Math.max(c.w,c.h)/2+4||c.x>MW-Math.max(c.w,c.h)/2-4||c.y<Math.max(c.w,c.h)/2+2||c.y>yMax-Math.max(c.w,c.h)/2-2)return false;
+  const GZ={x:0,y:0,w:150,h:30},fits=c=>{const e=Math.max(c.w,c.h)/2;if(c.x-e<GZ.x+GZ.w&&c.y-e<GZ.y+GZ.h)return false;if(c.x<Math.max(c.w,c.h)/2+4||c.x>MW-Math.max(c.w,c.h)/2-4||c.y<Math.max(c.w,c.h)/2+2||c.y>yMax-Math.max(c.w,c.h)/2-2)return false;
     for(const p of placed)if(obbHit(c,p,c.pad))return false;
     for(const q of obbPts(c,2))for(const bl of blockers)if(lineDist(q[0],q[1],bl.pts)<bl.w/2+1.5)return false;return true;};
   const order=t.bs.map((b,i)=>i).sort((i,j)=>FOOT[t.bs[j].type][0]*FOOT[t.bs[j].type][1]-FOOT[t.bs[i].type][0]*FOOT[t.bs[i].type][1]);
@@ -1303,9 +1304,9 @@ function genTownMap(t){
     if(!got)got={x:MW/2,y:yMax/2,w:F[0]*.7,h:F[1]*.7,a:0,fy:1,sb:2,pad:0};
     placed.push(got);bld[i]=got;
   }
-  return{w:MW,roads,creek,harbor,yMax,bld,kind,seed:hashStr(t.n)};
+  return{w:MW,mh:MH,roads,creek,harbor,yMax,bld,kind,seed:hashStr(t.n)};
 }
-function townMap(t){if(!t.map||!t.map.w||!t.map.bld||t.map.bld.length!==t.bs.length)t.map=genTownMap(t);return t.map;}
+function townMap(t){if(!t.map||!t.map.w||t.map.mh!==MH||!t.map.bld||t.map.bld.length!==t.bs.length)t.map=genTownMap(t);return t.map;}
 
 /* ---------- map drawing (map units; caller sets the transform) ---------- */
 function roadPath(pts){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);}
@@ -1398,9 +1399,7 @@ function drawTownMap(x0,y0,w,h){
   const key=t.n+'|'+FONTS_OK+'|'+t.bs.map(b=>b.searched?1:0).join('');
   if(!MAPCACHE||MAPCACHE.key!==key){const c=makeCanvas(Mp.w*2.4,MH*2.4);withCtx(c,2.4,()=>drawMapBase(t));MAPCACHE={key,c};}
   const mw=Mp.w*X.s,mh=MH*X.s;
-  paper(X.ox-6,X.oy-6,mw+12,mh+12,'#d3c39f');
-  ctx.drawImage(MAPCACHE.c,X.ox,X.oy,mw,mh);ctx.strokeStyle='rgba(40,25,12,.6)';ctx.lineWidth=1;ctx.strokeRect(X.ox,X.oy,mw,mh);
-  tape(X.ox+6,X.oy+2,40,-.7);tape(X.ox+mw-6,X.oy+2,40,.7);tape(X.ox+6,X.oy+mh-2,40,.7);tape(X.ox+mw-6,X.oy+mh-2,40,-.7);
+  ctx.drawImage(MAPCACHE.c,X.ox,X.oy,mw,mh);ctx.strokeStyle='rgba(20,12,6,.85)';ctx.lineWidth=2;ctx.strokeRect(X.ox,X.oy,mw,mh);
   const tk=G.tick||[],free=freeHours(),bd={x:x0+3,y:y0+3,w:w-6,h:h-6};
   const items=t.bs.map((b,i)=>{const B=Mp.bld[i],P=bldScreen(B,X),ext=(Math.abs(Math.sin(B.a))*B.w+Math.abs(Math.cos(B.a))*B.h)/2*X.s,hx=(Math.abs(Math.cos(B.a))*B.w+Math.abs(Math.sin(B.a))*B.h)/2*X.s;
     ctx.font='12px '+F_MARK;const nm=BT[b.type].n,tw=ctx.measureText(nm).width;return{b,B,P,ext,hx,i,nm,tw,lw:tw+(b.searched?14:34),lh:17};});
@@ -1424,7 +1423,6 @@ function drawTownMap(x0,y0,w,h){
     if(!b.searched){const hk=BT[b.type].hint;if(hk)hintIcon(hk,P.x,P.y);if(on)markerTick(P.x+rad*.75,P.y-rad*.7,11,INK.red);}
   });
   btns.push({x:x0,y:y0,w,h,fn:null,map:true});
-  if(canTravel()&&!G.ui){const bw=104,bx=X.ox+mw-bw-10,by=X.oy+10;btn(bx,by,bw,32,'Travel',openWorld,{kind:'sign',line:C.amber,sz:13});}
 }
 function mapTap(p){
   if(G.ui)return;const i=hitBuilding(p);if(i<0)return;const b=G.town.bs[i];G.tick=G.tick||[];
@@ -1438,7 +1436,7 @@ function mapTap(p){
 /* ---------- the county map: towns, dashed roads, choose where to go next ---------- */
 let WMCACHE=null;
 function openWorld(){if(G.ui)return;WM.key=false;G.sel=null;const r=outRoutes().filter(routeOk);if(r.length===1)G.sel=r[0].b;setState('world');sfx('tap');}
-function wmGeom(){const cw=214,mx=PADL,my=46,mw=VW-PADL-PADR-cw-12,mh=VH-my-8;return{mx,my,mw,mh,cx:mx+mw+12,cw};}
+function wmGeom(){const mx=PADL,my=40,mw=VW-PADL-PADR,mh=VH-my-6;return{mx,my,mw,mh};}
 function nodeXY(n,g){return{x:g.mx+34+n.x*(g.mw-68),y:g.my+26+n.y*(g.mh-52)};}
 function wmBase(g){
   const r=srand(G.world.nodes.length*97+G.world.edges.length*13+(G.world.nodes[1]?Math.round(G.world.nodes[1].y*1000):0)),W=g.mw,H=g.mh;
@@ -1456,13 +1454,12 @@ function wmBase(g){
   ctx.save();ctx.translate(26,30);ctx.strokeStyle='rgba(40,28,18,.6)';ctx.fillStyle='rgba(40,28,18,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,11,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(3.5,0);ctx.lineTo(-3.5,0);ctx.closePath();ctx.fill();ctx.font='8px '+F_STEN;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',0,-20);ctx.restore();
 }
 function dashedLine(a,b,w,col,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';if(dash)ctx.setLineDash(dash);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2+(a.y===b.y?6:0);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(mx+(b.y-a.y)*.08,my-(b.x-a.x)*.04,b.x,b.y);ctx.stroke();ctx.restore();}
-const WM={key:false};
-const NODE_R={village:5,rural:7,town:9,city:9},DANG_W=['','Low','Medium','High'],LOOT_W=['','Basic','Fair','Good','Military','Best'];
+const WM={key:false,cardIx:0,lastSel:null};
+const NODE_R={village:5,rural:7,town:9,city:9},DANG_W=['','Low','Medium','High'],LOOT_W=['','Poor','Fair','Good','Great','Best'];
 function dangerOf(n){return nodeTagsVisible(n)?n.dang:BASE_DANG[n.layer];}
 function renderWorld(){
   btns=[];drawTable();const g=wmGeom(),W=G.world;
-  TS('THE ROAD TO HARBOR CITY',PADL+4,22,20,CREAM);
-  T('Day '+G.day+' of '+DAYS_LIMIT,VW-PADR,22,11.5,'#c8bc9e','right','normal');
+  btns.push({x:g.mx,y:g.my,w:g.mw,h:g.mh,fn:()=>{if(G.sel!==null&&G.sel!==undefined){G.sel=null;sfx('tap');}}});
   const key=VW+'|'+FONTS_OK+'|'+W.nodes.length;
   if(!WMCACHE||WMCACHE.key!==key){const c=makeCanvas((g.mw+16)*2,(g.mh+16)*2);withCtx(c,2,()=>{ctx.translate(8,8);wmBase(g);});WMCACHE={key,c};}
   ctx.drawImage(WMCACHE.c,g.mx-8,g.my-8,g.mw+16,g.mh+16);
@@ -1511,32 +1508,45 @@ function renderWorld(){
   for(const q of toks){const e=q.e,opt=e.a===G.at,d=roadDays(e),col=opt?INK.red:INK.txt;labelTape(q.x,q.y,q.w,q.h,e.a*7+e.b,opt?'rgba(236,214,150,.98)':'rgba(222,208,160,.85)');
     roadGlyph(e.type,q.x+10,q.y+8,.95,opt?'#8a2a1e':ROADCOL[e.type]);T(d+'d',q.x+q.w-9,q.y+8.5,10.5,col,'center','marker');
     if(opt&&routeOk(e))btns.push({x:q.x-4,y:q.y-4,w:q.w+8,h:q.h+8,fn:()=>{G.sel=e.b;sfx('tap');}});}
-  // the route card
-  const cx=g.cx,cw=g.cw;paper(cx,g.my,cw,g.mh);tape(cx+cw/2,g.my+2,44,.05);PAPER=true;
+  // header board
+  board(-8,-4,VW+16,g.my-1,'dark');TS('THE ROAD TO HARBOR CITY',PADL+6,22,19,CREAM);
+  {const x=VW-PADR-6;T('Day '+G.day+' of '+DAYS_LIMIT,x,15,12,'#d8ccb0','right','normal');icon('food',x-70,29,.8,'#cfc4a8');T(String(G.food),x-60,29,12,G.food<eatersOn(G.day+1)*2?'#d06a50':CREAM,'left','marker');icon('surv',x-26,29,.8,'#cfc4a8');T(String(partySize()),x-16,29,12,CREAM,'left','marker');}
+  WM.card=null;
+  // the trip card: opens beside the chosen town, wherever it covers the least
   const e=outs.find(x=>x.b===G.sel);
-  if(!e){TS('WHERE NEXT?',cx+cw/2,g.my+30,17,INK.txt,'center');
-    wrap('Tap a town joined to yours by a red road.',cw-30,11,'normal').forEach((l,k)=>T(l,cx+15,g.my+54+k*14,11,INK.dim,'left','normal'));
-    outs.forEach((o,k)=>{const n=W.nodes[o.b],y=g.my+96+k*50,d=roadDays(o),cost=travelCost(d),ok=routeOk(o);
-      ctx.fillStyle='rgba(70,48,24,.08)';ctx.fillRect(cx+10,y-14,cw-20,44);ctx.strokeStyle='rgba(60,40,20,.3)';ctx.lineWidth=1;ctx.strokeRect(cx+10,y-14,cw-20,44);
-      roadGlyph(o.type,cx+24,y+1,1.1);T(fitText(n.name,cw-70,13,'marker'),cx+40,y,13,INK.txt,'left','marker');
-      T(d+' day'+(d>1?'s':''),cx+40,y+17,10.5,INK.dim,'left','normal');icon('food',cx+cw-52,y+16,.7,ok?INK.dim:INK.red);T(String(cost),cx+cw-44,y+17,11,ok?INK.dim:INK.red,'left','marker');
-      btns.push({x:cx+10,y:y-14,w:cw-20,h:44,fn:()=>{G.sel=o.b;sfx('tap');}});});}
-  else{const n=W.nodes[e.b],days=roadDays(e),cost=travelCost(days),R=ROADS[e.type],seen=nodeTagsVisible(n),late=G.day+days>DAYS_LIMIT,short=G.food<cost,dg=dangerOf(n);
-    TS(n.name.toUpperCase(),cx+cw/2,g.my+26,fitText(n.name.toUpperCase(),cw-20,17,'stencil')===n.name.toUpperCase()?17:14,INK.txt,'center');
-    T(n.final?'The last boats leave from here.':'A '+townBlurb(n)+'.',cx+cw/2,g.my+44,10.5,INK.dim,'center','normal');
-    const sec=(y,l)=>{T(l,cx+14,y,9,INK.dim,'left','normal');ctx.strokeStyle='rgba(60,40,20,.22)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+14+ctx.measureText(l).width+8,y);ctx.lineTo(cx+cw-14,y);ctx.stroke();};
-    let y=g.my+64;
-    sec(y,'THE ROAD');roadGlyph(e.type,cx+24,y+16,1.15);T(R.n,cx+40,y+16,13,INK.txt,'left','marker');T(days+' day'+(days>1?'s':''),cx+cw-14,y+16,12,late?INK.red:INK.txt,'right','marker');
-    if(e.type==='washed'){const ok=G.mats>=e.clear;T(ok?'you clear it with '+e.clear+' materials':'needs '+e.clear+' materials, or +1 day',cx+14,y+32,9.5,ok?INK.dim:INK.red,'left','normal');y+=14;}
-    y+=46;sec(y,'FOOD NEEDED');icon('food',cx+24,y+15,1,short?INK.red:INK.txt);T(String(cost),cx+38,y+16,14,short?INK.red:INK.txt,'left','marker');T(short?'you only have '+G.food:late?'too late, day '+(G.day+days):'you have '+G.food,cx+cw-14,y+16,10.5,short||late?INK.red:INK.dim,'right','normal');
-    y+=40;sec(y,'DANGER');skulls(cx+30,y+16,dg,5.6,dg>=3?'rgba(150,32,22,.95)':'rgba(120,52,34,.9)','#e8dcc0',3);T(seen?DANG_W[dg]:DANG_W[dg]+' (guess)',cx+cw-14,y+16,12,dg>=3?INK.red:INK.txt,'right','marker');
-    y+=40;sec(y,'WHAT IS THERE');
-    if(!seen){ctx.fillStyle='rgba(60,44,28,.55)';ctx.beginPath();ctx.arc(cx+24,y+16,6.5,0,7);ctx.fill();T('?',cx+24,y+16.5,10,'#efe4c8','center','marker');T('Not scouted yet',cx+38,y+16,11,INK.dim,'left','normal');y+=22;}
-    else if(!n.tags.length){T('Nothing special',cx+14,y+16,11,INK.dim,'left','normal');y+=22;}
-    else{n.tags.forEach((tg,k)=>{tagBadge(tg,cx+24,y+16+k*20,7);T(TAGS[tg].n,cx+38,y+15+k*20,11.5,INK.txt,'left','marker');});y+=n.tags.length*20+2;}
-    y+=18;sec(y,'LOOT');lootPips(cx+22,y+16,n.tier,'rgba(110,70,22,.95)');T(LOOT_W[n.tier]||'',cx+cw-14,y+16,11.5,INK.txt,'right','marker');
+  if(!e){if(outs.length&&!G.ui){const hw=300;paper(g.mx+g.mw/2-hw/2,g.my+g.mh-36,hw,26);PAPER=true;T('Tap a town on a red road to plan your trip',g.mx+g.mw/2,g.my+g.mh-22,11.5,INK.txt,'center','normal');PAPER=false;}}
+  else{
+    const n=W.nodes[e.b],I=info.get(n.id),days=roadDays(e),cost=travelCost(days),R=ROADS[e.type],seen=nodeTagsVisible(n),late=G.day+days>DAYS_LIMIT,short=G.food<cost,dg=dangerOf(n);
+    const cw=262,pad=13,colW=(cw-2*pad-10)/2+8,mt=sz=>{ctx.font=sz+'px '+F_MARK;};
+    const tl=n.final?[]:seen?n.tags.map(t=>({t,s:TAGS[t].n})):[];let rows=1,tx=0;const tpos=tl.map(o=>{mt(10.5);const wd=15+ctx.measureText(o.s).width+9;if(tx+wd>cw-2*pad&&tx>0){rows++;tx=0;}const p={x:tx,r:rows-1};tx+=wd;return p;});
+    const wash=e.type==='washed'?13:0,extra=n.final||!seen||tl.length?1:0,ch=36+34+wash+24+(extra?rows*19+4:0)+50;
+    const near=I.rect,gx=I.p.x,gy=I.p.y,Y0=g.my+4,Y1=g.my+g.mh-ch-4,cyc=y=>clamp(y,Y0,Math.max(Y0,Y1));
+    const cands=[{x:near.x+near.w+14,y:cyc(gy-ch/2)},{x:near.x-cw-14,y:cyc(gy-ch/2)},{x:gx-cw/2,y:cyc(near.y-ch-8)},{x:gx-cw/2,y:cyc(near.y+near.h+8)}];
+    const grid=[];for(let ix=0;ix<9;ix++)for(let iy=0;iy<4;iy++)grid.push({x:g.mx+8+ix*(g.mw-cw-16)/8,y:Y0+iy*Math.max(0,(Y1-Y0))/3});
+    grid.sort((a,b)=>Math.hypot(a.x+cw/2-gx,a.y+ch/2-gy)-Math.hypot(b.x+cw/2-gx,b.y+ch/2-gy));
+    const hereI=info.get(G.at),cobs=obs.map(o=>Object.assign({},o,{wt:40})).concat(names.map(r=>Object.assign({},r,{wt:22})),toks.map(r=>Object.assign({},r,{wt:9})),
+      [Object.assign({},near,{wt:6000}),Object.assign({},hereI.rect,{wt:4000}),{x:g.mx,y:g.my+g.mh-44,w:190,h:44,wt:200}],
+      names.filter(m=>m.n.id===n.id||m.n.id===G.at||m.n.final).map(r=>Object.assign({},r,{wt:6000})),W.nodes.filter(m=>m.final&&m.id!==n.id).map(m=>Object.assign({},info.get(m.id).rect,{wt:3000})),toks.filter(q=>q.e===e).map(r=>Object.assign({},r,{wt:6000})));
+    if(WM.lastSel!==G.sel){WM.lastSel=G.sel;WM.cardIx=0;}
+    const ranked=[];for(const r of placeRank(cands.concat(grid).map(c=>({x:c.x,y:c.y,w:cw,h:ch})),cobs,{x:g.mx+4,y:g.my+4,w:g.mw-8,h:g.mh-8},6)){if(!ranked.some(q=>Math.abs(q.c.x-r.c.x)<60&&Math.abs(q.c.y-r.c.y)<60))ranked.push(r);if(ranked.length>=4)break;}
+    const pos=ranked[(WM.cardIx||0)%ranked.length].c,cx=pos.x,cy0=pos.y;WM.card={x:cx,y:cy0,w:cw,h:ch};btns.push({x:cx,y:cy0,w:cw,h:ch,fn:()=>{WM.cardIx=((WM.cardIx||0)+1)%ranked.length;sfx('tap');}});
+    paper(cx,cy0,cw,ch);tape(cx+cw/2,cy0+2,40,.05);PAPER=true;
+    if(ranked.length>1)T('tap card to move',cx+cw-10,cy0+ch-9,8,INK.dim,'right','normal');
+    const nm=n.name.toUpperCase(),big=fitText(nm,cw-2*pad,16,'stencil')===nm;TS(nm,cx+cw/2,cy0+22,big?16:13,INK.txt,'center');
+    const xL=cx+pad,xR=cx+pad+colW+8;let y=cy0+34;
+    ctx.strokeStyle='rgba(60,40,20,.22)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+pad,y-4);ctx.lineTo(cx+cw-pad,y-4);ctx.stroke();
+    roadGlyph(e.type,xL+9,y+13,1.05);T(fitText(R.n,colW-22,11.5,'marker'),xL+22,y+9,11.5,INK.txt,'left','marker');T(days+' day'+(days>1?'s':''),xL+22,y+23,10.5,late?INK.red:INK.dim,'left','marker');
+    icon('food',xR+9,y+13,.9,short?INK.red:INK.txt);T(cost+' food',xR+22,y+9,11.5,short?INK.red:INK.txt,'left','marker');T(late?'too late':'you have '+G.food,xR+22,y+23,10,short||late?INK.red:INK.dim,'left','normal');
+    if(wash){const ok=G.mats>=e.clear;T(ok?'clears for '+e.clear+' materials':'needs '+e.clear+' materials, or +1 day',xL,y+37,9,ok?INK.dim:INK.red,'left','normal');y+=wash;}
+    y+=36;skulls(xL+12,y+10,dg,4.8,dg>=3?'rgba(150,32,22,.95)':'rgba(120,52,34,.9)','#e8dcc0',3);T(DANG_W[dg]+(seen?'':' (guess)'),xL+36,y+10,11,dg>=3?INK.red:INK.txt,'left','marker');
+    lootPips(xR+5,y+10,n.tier,'rgba(110,70,22,.95)');T((LOOT_W[n.tier]||'')+' loot',xR+56,y+10,11,INK.txt,'left','marker');
+    if(extra){y+=24;
+      if(n.final)T('The last boats leave from here',xL,y+9,10,INK.dim,'left','normal');
+      else if(!seen){ctx.fillStyle='rgba(60,44,28,.55)';ctx.beginPath();ctx.arc(xL+7,y+9,6,0,7);ctx.fill();T('?',xL+7,y+9.5,9.5,'#efe4c8','center','marker');T('Not scouted yet',xL+19,y+9,10,INK.dim,'left','normal');}
+      else tl.forEach((o,k)=>{const p=tpos[k];tagBadge(o.t,xL+p.x+7,y+9+p.r*19,6.5);T(o.s,xL+p.x+18,y+8+p.r*19,10.5,INK.txt,'left','marker');});}
     PAPER=false;const ok=routeOk(e);
-    btn(cx+12,g.my+g.mh-58,cw-24,46,ok?'Set off':short?'Need '+(cost-G.food)+' more food':'Too late',()=>doTravel(e),{dis:!ok,line:C.amber,kind:'sign',sz:16,sub:ok?'leave '+G.town.n:''});}
+    btn(cx+10,cy0+ch-46,cw-20,38,ok?'Set off':short?'Need '+(cost-G.food)+' more food':'Too late',()=>doTravel(e),{dis:!ok,line:C.amber,kind:'sign',sz:14,sub:ok?'leave '+G.town.n:''});
+  }
   PAPER=false;
   btn(g.mx+10,g.my+g.mh-40,96,32,'Back',()=>{setState('day');},{sz:13,kind:'tag'});
   btn(g.mx+114,g.my+g.mh-40,64,32,'Key',()=>{WM.key=true;sfx('tap');},{sz:13,kind:'tag'});
@@ -2008,47 +2018,49 @@ function upkeep(){
 }
 
 /* ---------- day screen ---------- */
-function resChip(x,y,w,h,ic,label,val,sub,col,sc){plate(x,y,w,h);icon(ic,x+13,y+12,.9,'#cfc4a8');T(label,x+24,y+12,8.5,'#a8a294','left','normal');TS(String(val),x+9,y+h-12,17,col||CREAM,'left');if(sub)T(sub,x+w-8,y+h-11,8.5,sc||'#c8b896','right','normal');}
+function resChip(x,y,w,h,ic,val,sub,col,sc){plate(x,y,w,h);icon(ic,x+13,y+14,.95,'#cfc4a8');TS(String(val),x+26,y+15,17,col||CREAM,'left');if(sub)T(fitText(sub,w-12,8.5,'normal'),x+8,y+h-9,8.5,sc||'#a8a294','left','normal');}
 function renderDay(){
   btns=[];const t=G.town;drawTable();
   if(G.repairH>maxRepairH())G.repairH=maxRepairH();
-  board(-8,-4,VW+16,50,'dark');
-  paper(PADL,5,122,36);tape(PADL+61,5,34,.08);
-  TS('DAY '+G.day,PADL+8,25,22,INK.txt,'left',F_MARK);T('/'+DAYS_LIMIT,PADL+114,27,13,INK.dim,'right','marker');
-  btn(PADL+132,9,70,30,'Menu',()=>{persist();setState('menu');},{sz:12,kind:'tag',dis:!!G.ui});
-  const cx=VW/2+30;TS(t.n.toUpperCase(),cx,16,17,CREAM,'center');
-  T(fitText(G.log[G.log.length-1]||'',VW-2*(PADL+215),11,'normal'),cx,35,11,'#b8aa8c','center','normal');
-  {const free=freeHours(),x=VW-PADR;T('HOURS FREE',x,12,9.5,'#b8aa8c','right','normal');const w2=TS('/'+dayHours(),x,29,16,'#a89a7e','right');TS(String(free),x-w2-2,28,26,free<=1?'#d06a50':CREAM,'right');
-    if(G.hunger>0)T('hungry: half hours',x-90,29,9.5,'#d06a50','right','normal');}
-  const panelW=196,px=VW-PADR-panelW,mx=PADL,mw=px-14-PADL;
-  drawTownMap(mx,54,mw,VH-60);
-  board(px,52,panelW,VH-56,'dark');
-  const cw=(panelW-24)/2,fd=foodDays(),need=eatersOn(G.day+1),hurt=G.crew.filter(c=>c.wound).length;
-  resChip(px+8,58,cw,40,'food','FOOD',G.food,G.food<need?'none for tomorrow':fd+' day'+(fd===1?'':'s'),G.food<need?'#d06a50':fd<=2?'#d8a04a':CREAM);
-  resChip(px+16+cw,58,cw,40,'mats','MATERIALS',G.mats,'');
-  resChip(px+8,102,cw,40,'ammo','AMMO',Math.floor(G.ammo),'');
-  resChip(px+16+cw,102,cw,40,'surv','GROUP',partySize(),hurt?hurt+' hurt':'',CREAM,'#e07a5a');
-  const pct=G.bar/t.barMax,bs=pct>.75?['Solid','#a8c070']:pct>.4?['Damaged','#d8a04a']:['Failing','#d06a50'];
-  T('BARRICADE',px+10,153,10,'#b8aa8c','left','normal');T(bs[0],px+panelW-10,153,11,bs[1],'right','normal');
-  const add=Math.min(t.barMax-G.bar,G.repairH*repairRate());
-  bar(px+10,160,panelW-20,9,pct,pct>.4?'#9c7a40':C.red);btns.push({x:px+6,y:144,w:panelW-12,h:40,fn:()=>{if(!G.ui)G.ui={k:'fort'};}});
-  if(add){ctx.fillStyle='rgba(210,170,90,.45)';ctx.fillRect(px+10+(panelW-20)*G.bar/t.barMax,160,(panelW-20)*add/t.barMax,9);}
-  T('tap to fortify',px+panelW-10,177,8.5,'#8f8672','right','normal');
-  // repair hours: bottle-cap steppers
-  T('REPAIR',px+10,203,11,'#d8ccb0','left','stencil');
-  btn(px+82,189,28,28,'-',repairMinus,{kind:'cap',dis:!!G.ui||G.repairH<=0,sz:16});
-  TS(G.repairH+'h',px+128,204,16,G.repairH?'#e0b060':'#8a8070','center');
-  btn(px+146,189,28,28,'+',repairPlus,{kind:'cap',dis:!!G.ui||G.bar>=t.barMax,sz:16});
-  T(G.bar>=t.barMax?'Barricade is solid':G.mats<1?'No materials to repair with':G.repairH?'+'+add+' HP, uses '+G.repairH+' material'+(G.repairH>1?'s':''):'Each hour repairs about '+repairRate()+' HP',px+10,229,9.5,'#a89a7e','left','normal');
+  const A=mapArea(),L=PADL,Rt=VW-PADR,mw=A.w,mx=A.x;
+  drawTownMap(A.x,A.y,A.w,A.h);
+  const need=eatersOn(G.day+1),fd=foodDays(),hurt=G.crew.filter(c=>c.wound).length;
+  // ---- top board: where and when ----
+  board(-8,-4,VW+16,TOPH+4,'dark');
+  paper(L+4,4,106,34);tape(L+57,4,32,.08);
+  TS('DAY '+G.day,L+11,23,21,INK.txt,'left',F_MARK);T('/'+DAYS_LIMIT,L+104,25,12,INK.dim,'right','marker');
+  btn(L+118,7,60,29,'Menu',()=>{persist();setState('menu');},{sz:12,kind:'tag',dis:!!G.ui});
+  G.relics.forEach((id,k)=>{const rx=A.x+8+k*27,ry=A.y+8,rw=24;plate(rx,ry,rw,rw);T(RELICS[id].s,rx+12,ry+13,10,CREAM,'center','stencil');btns.push({x:rx,y:ry,w:rw,h:rw,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
+  const gearEnd=L+184;
+  const free=freeHours(),hx=Rt-6;
+  {T('HOURS FREE',hx,12,9,'#b8aa8c','right','normal');const w2=TS('/'+dayHours(),hx,30,15,'#a89a7e','right');TS(String(free),hx-w2-2,29,25,free<=1?'#d06a50':CREAM,'right');}
+  let rx0=hx-102;
+  if(canTravel()&&!G.ui){const bw=82;btn(rx0-bw,6,bw,30,'Travel',openWorld,{kind:'sign',line:C.amber,sz:12});rx0-=bw+8;}
+  {const mw2=92,x=rx0-mw2;plate(x,5,mw2,32);T('NOISE',x+8,15,8.5,'#a89a7e','left','normal');for(let i=0;i<3;i++){ctx.fillStyle=i<G.noise?'#c8583c':'rgba(255,255,255,.13)';ctx.fillRect(x+mw2-8-(3-i)*9,9,7,11);}
+    const ms=moraleState();T(MORALE[ms],x+8,28,10.5,ms===2?CREAM:ms===1?'#d8a04a':'#d06a50','left','stencil');rx0=x-8;}
+  {const x0=gearEnd+6,x1=rx0,cx=(x0+x1)/2,wmax=Math.max(60,x1-x0);
+   TS(fitText(t.n.toUpperCase(),wmax,17,'stencil'),cx,17,17,CREAM,'center');
+   const sub=G.hunger>0?'hungry: half hours today':(KINDS[t.kind]?KINDS[t.kind].n.replace(/^./,c=>c.toUpperCase()):'')+(t.tags&&t.tags.length?' - '+t.tags.map(g=>TAGS[g].n).join(', '):'');
+   T(fitText(sub,wmax,10,'normal'),cx,32,10,G.hunger>0?'#d06a50':'#b8aa8c','center','normal');}
+  // ---- bottom board: what you have and what you are going to do ----
+  const by=VH-BOTH;board(-8,by,VW+16,BOTH+8,'dark');
+  const avail=Rt-L-16,go=clamp(avail*.2,126,162),barW=clamp(avail*.2,128,170),repW=92,chipsW=avail-go-barW-repW-24,cw=(chipsW-12)/4,y0=by+6,ch=44;let x=L+8;
+  resChip(x,y0,cw,ch,'food',G.food,G.food<need?'none for tomorrow':fd+' day'+(fd===1?'':'s'),G.food<need?'#d06a50':fd<=2?'#d8a04a':CREAM,G.food<need?'#e07a5a':fd<=2?'#d8a04a':'#a8a294');x+=cw+4;
+  resChip(x,y0,cw,ch,'mats',G.mats,'materials');x+=cw+4;
+  resChip(x,y0,cw,ch,'ammo',Math.floor(G.ammo),'ammo');x+=cw+4;
+  resChip(x,y0,cw,ch,'surv',partySize(),hurt?hurt+' hurt':'survivors',CREAM,hurt?'#e07a5a':'#a8a294');x+=cw+8;
+  const pct=G.bar/t.barMax,bs=pct>.75?['Solid','#a8c070']:pct>.4?['Damaged','#d8a04a']:['Failing','#d06a50'],add=Math.min(t.barMax-G.bar,G.repairH*repairRate());
+  T('BARRICADE',x+2,y0+7,9,'#b8aa8c','left','normal');T(bs[0],x+barW-2,y0+7,10.5,bs[1],'right','normal');
+  bar(x+2,y0+16,barW-4,10,pct,pct>.4?'#9c7a40':C.red);
+  if(add){ctx.fillStyle='rgba(224,190,110,.55)';ctx.fillRect(x+2+(barW-4)*G.bar/t.barMax,y0+16,(barW-4)*add/t.barMax,10);}
+  T('tap to fortify',x+2,y0+37,8.5,'#8f8672','left','normal');btns.push({x:x-2,y:y0-2,w:barW+4,h:ch+4,fn:()=>{if(!G.ui)G.ui={k:'fort'};}});x+=barW+8;
+  btn(x,y0,28,28,'-',repairMinus,{kind:'cap',dis:!!G.ui||G.repairH<=0,sz:16});TS(G.repairH+'h',x+46,y0+15,15,G.repairH?'#e0b060':'#8a8070','center');btn(x+64,y0,28,28,'+',repairPlus,{kind:'cap',dis:!!G.ui||G.bar>=t.barMax,sz:16});
+  T(fitText(G.bar>=t.barMax?'solid, no repair':G.mats<1?'no materials':G.repairH?'+'+add+' HP, '+G.repairH+' material'+(G.repairH>1?'s':''):'repair, 1 material/h',repW,8.5,'normal'),x+repW/2,y0+37,8.5,'#a89a7e','center','normal');x+=repW+8;
   const tk=(G.tick||[]).filter(i=>!t.bs[i].searched);G.tick=tk;
   const plan=[];if(tk.length)plan.push(tk.length+' search'+(tk.length>1?'es':''));if(G.repairH)plan.push('repair');if(G.fortPlan.length)plan.push('fortify');
-  if(G.food<need)T('Not enough food for tomorrow!',px+10,252,10,'#e07050','left','normal');
-  T('Noise',px+10,270,10,'#a89a7e','left','normal');for(let i=0;i<3;i++){ctx.fillStyle=i<G.noise?'#c8583c':'rgba(255,255,255,.12)';ctx.fillRect(px+44+i*9,264,7,11);}
-  {const ms=moraleState();T(MORALE[ms]+' morale',px+panelW-10,270,10,ms===2?CREAM:ms===1?'#d8a04a':'#d06a50','right','normal');}
-  G.relics.forEach((id,k)=>{const rx=px+10+k*29,ry=287,rw=25;plate(rx,ry,rw,rw);T(RELICS[id].s,rx+12.5,ry+13.5,10.5,CREAM,'center','stencil');btns.push({x:rx,y:ry,w:rw,h:rw,fn:()=>{if(!G.ui)G.ui={k:'relics'};}});});
-  btn(px+8,VH-58,panelW-16,48,'Go to next night',pressGo,{line:C.amber,sz:16,sub:plan.length?plan.join(' + '):'rest until dark',dis:!!G.ui});
-  if(!G.ui&&!tk.length&&!G.repairH&&t.bs.some(b=>!b.searched)&&stateT<8){paper(mx+mw/2-160,VH-40,320,26);T('Tap buildings to tick them for searching',mx+mw/2,VH-26,11.5,INK.txt,'center','normal');}
-  if(G.flash&&G.flash.t>0){paper(mx+mw/2-210,VH-46,420,32,'#e2c9b0');T(fitText(G.flash.s,400,12,'normal'),mx+mw/2,VH-29,12,INK.red,'center','normal');}
+  btn(Rt-8-go,by+4,go,48,'Go to next night',pressGo,{line:C.amber,sz:15,sub:plan.length?plan.join(' + '):'rest until dark',dis:!!G.ui});
+  if(!G.ui&&!tk.length&&!G.repairH&&t.bs.some(b=>!b.searched)&&stateT<8){paper(mx+mw/2-160,VH-BOTH-34,320,26);T('Tap buildings to tick them for searching',mx+mw/2,VH-BOTH-20,11.5,INK.txt,'center','normal');}
+  if(G.flash&&G.flash.t>0){paper(mx+mw/2-210,VH-BOTH-40,420,32,'#e2c9b0');T(fitText(G.flash.s,400,12,'normal'),mx+mw/2,VH-BOTH-23,12,INK.red,'center','normal');}
   if(G.ui)renderModal();
 }
 function itemRow(it,x,y,w){icon(it.ic,x+7,y,1,it.bad?INK.red:INK.txt);T(fitText(it.s,w-22,12,'normal'),x+20,y,12,it.bad?INK.red:INK.txt,'left','normal');}
@@ -2075,9 +2087,9 @@ function renderBoon(u){
   btn(m.x+w-92,m.y+8,78,28,'Skip',()=>{G.ui=null;},{sz:12,kind:'tag'});
 }
 function renderRelics(){
-  const n=G.relics.length,h=96+Math.max(1,n)*34,m=modalCard(430,h);TS('GEAR',m.x+215,m.y+28,20,INK.txt,'center');
+  const n=G.relics.length,h=108+Math.max(1,n)*36,m=modalCard(430,h);TS('GEAR',m.x+215,m.y+28,20,INK.txt,'center');
   if(!n)T('Nothing yet. Bunkers, depots, bosses and traders hold gear.',m.x+215,m.y+64,11,INK.dim,'center','normal');
-  G.relics.forEach((id,k)=>{const R=RELICS[id],y=m.y+60+k*34;T(R.n,m.x+24,y,13,INK.txt,'left','marker');T(fitText(R.d+(R.c?'  ['+R.c+']':''),380,10.5,'normal'),m.x+24,y+15,10.5,INK.dim,'left','normal');});
+  G.relics.forEach((id,k)=>{const R=RELICS[id],y=m.y+62+k*36;T(R.n,m.x+24,y,13,INK.txt,'left','marker');T(fitText(R.d+(R.c?'  ['+R.c+']':''),380,10.5,'normal'),m.x+24,y+15,10.5,INK.dim,'left','normal');});
   btn(m.x+155,m.y+h-50,120,38,'Close',()=>{G.ui=null;},{sz:14,kind:'tag'});
 }
 function renderModal(){
@@ -2186,8 +2198,9 @@ function drawSocket(s,tm,hover){
   plate(s.x,s.y,s.w,s.h);
   if(s.lab)T(s.lab,s.x+8,s.y+8,7.5,'#9a958a','left','normal');
   if(show){
-    if(s.k==='you'){drawGunFit(id,s.x+36,s.y+s.h/2+3,50,20);TS(wName(id,s.w-74,10),s.x+66,s.y+s.h/2+3,10,'#ece4d0','left');}
-    else{drawGunFit(id,s.x+s.w/2,s.y+20,s.w-16,22);TS(wName(id,s.w-8,9),s.x+s.w/2,s.y+s.h-9,9,'#ece4d0','center');}
+    const rk0=G.wround[id]||'std',chip=roundOpts(id).length>1||rk0!=='std';
+    if(s.k==='you'){drawGunFit(id,s.x+36,s.y+s.h/2+3,50,20);TS(wName(id,s.w-74-(chip?30:0),10),s.x+66,s.y+s.h/2+3,10,'#ece4d0','left');}
+    else{drawGunFit(id,s.x+s.w/2,s.y+20,s.w-16,22);TS(wName(id,s.w-8-(chip?34:0),9),s.x+(s.w-(chip?34:0))/2,s.y+s.h-9,9,'#ece4d0','center');}
     if(!WEAPONS[id].inf&&!WEAPONS[id].res)icon('ammo',s.x+s.w-9,s.y+9,.6,'#b8a882');
     const rk=G.wround[id]||'std';if(roundOpts(id).length>1||rk!=='std'){const bx=s.x+s.w-34,by=s.y+s.h-15;T(rk==='std'?'STD':ROUNDS[rk].l,bx+16,by+7,9,rk==='std'?'#8f8678':'#e0b060','center','stencil');btns.push({x:bx+BTNOX,y:by-2,w:32,h:16,fn:()=>cycleRound(id)});}
     const cd=condOf(id);if(cd<100&&!WEAPONS[id].inf){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(s.x+8,s.y+s.h-6,s.w-16,3);ctx.fillStyle=cd<30?'#c8584a':cd<65?'#c9a04a':'#7a9a50';ctx.fillRect(s.x+8,s.y+s.h-6,(s.w-16)*cd/100,3);}}
@@ -2659,7 +2672,7 @@ function renderNightHUD(tm){
   const ns=P.slots.length,right=VW-PADR-48,avail=right-(PADL+310),sw=Math.min(140,(avail-6*(ns-1))/ns);
   P.slots.forEach((id,i)=>{const x=right-(ns-i)*(sw+6),y=8,w=wi(id),W0=WEAPONS[id],act=i===N.slot,dry=!canAfford(id),rk=roundFor(id);
     plate(x,y,sw,40);if(act){ctx.fillStyle='rgba(200,150,60,.85)';ctx.fillRect(x+3,y+4,4,32);sprayLine(x+10,y+37,x+sw-12,y+36,1.6,'rgba(210,160,70,.7)');}
-    T(fitText(sw<110?SHORT[id]:wLabel(id),sw-(sw<100?16:44),12,'stencil'),x+12,y+12,12,dry?'#9a6a5a':act?'#e0b060':'#cfc6b2','left','stencil');if(sw>=100)T(rk!=='std'?ROUNDS[rk].l:W0.melee?'MELEE':w.auto?'AUTO':'TAP',x+sw-9,y+12,9,rk!=='std'?'#e0b060':'#8f8a80','right','normal');
+    const mode=rk!=='std'?ROUNDS[rk].l:W0.melee?'MELEE':w.auto?'AUTO':'TAP',mw=sw>=100?ctx.measureText(mode).width*.8+8:0;T(fitText(sw<110?SHORT[id]:wLabel(id),sw-(sw<100?16:22)-mw,11.5,'stencil'),x+12,y+12,11.5,dry?'#9a6a5a':act?'#e0b060':'#cfc6b2','left','stencil');if(sw>=100)T(mode,x+sw-9,y+12,8.5,rk!=='std'?'#e0b060':'#8f8a80','right','normal');
     const mg=P.mags[id],rel=act&&P.rl>0,k2=W0.res;
     if(dry)T('NO AMMO',x+12,y+29,11,'#d8664c','left','stencil');
     else if(W0.melee)T(N.cond[id]!==undefined?'wear '+Math.round(100-N.cond[id])+'%':'ready',x+12,y+29,11,'#e6dcc6','left','normal');
@@ -2729,11 +2742,16 @@ function renderMenu(tm,dt){
 function renderHelp(){
   btns=[];drawTable();const px=PADL+10,pw=VW-PADL-PADR-20;paper(px,10,pw,VH-66);tape(px+pw/2,12,60,.04);PAPER=true;
   TS('HOW TO STAY ALIVE',px+pw/2,34,20,INK.txt,'center');
-  const L=[['The goal','Reach Harbor City before day '+DAYS_LIMIT+' ends. Follow the roads on the county map; longer roads take more days.'],
-    ['Food, materials, ammo','Everyone eats 1 food a day, on the road too. Materials repair the barricade. Guns other than the pistol, chainsaw and bow use ammo.'],
-    ['Days','You get 6 hours, plus 3 for every survivor with you. Tick buildings on the town map and set repair hours, then press Go to next night. When you have food for the road, a Travel arrow appears on the map.'],
-    ['Nights','Drag weapons onto your group in the armory, then slide across to lay traps. Touch and hold to aim. Automatic weapons fire while held; others need a tap per shot. Aim for the head. If the barricade falls, the run is over.']];
-  let y=56;L.forEach(r=>{T(r[0],px+22,y,13.5,INK.red,'left','marker');y+=16;wrap(r[1],pw-44,11,'normal').forEach(l=>{T(l,px+22,y,11,INK.txt,'left','normal');y+=13.5;});y+=5;});
+  const colW=(pw-66)/2,xL=px+22,xR=px+44+colW,top=54;
+  const A=[['The goal','Reach Harbor City before day '+DAYS_LIMIT+' ends. Every road costs days and food, and everyone eats 1 food a day.'],
+    ['Each day','You get 6 hours, plus 3 for every survivor. Tap buildings to search them and set repair hours, tap the barricade to fortify it, then press Go to next night. Events can interrupt the day.'],
+    ['The road','Tap Travel for the county map. Symbols show each road and what waits in each town; the Key button explains them. Skulls mean bigger nights.']];
+  const B=[['Nights','Drag weapons onto survivors in the armory, then slide across to lay traps. Touch and hold to aim. Automatic weapons fire while held; others need a tap per shot. Aim for the head.'],
+    ['Your group','Survivors have classes. Their abilities fire on their own while morale is Steady. A first hit wounds, a second kills. Loud choices raise Noise, which makes the next night bigger.'],
+    ['Guns and gear','Gear upgrades the whole group. Guns wear slowly: overhaul them, fit parts and craft at the workbench. If the barricade falls, the run is over.']];
+  const col=(rows,x)=>{let y=top;rows.forEach(r=>{T(r[0],x,y,14.5,INK.red,'left','marker');y+=17;wrap(r[1],colW,11.8,'normal').forEach(l=>{T(l,x,y,11.8,INK.txt,'left','normal');y+=14.5;});y+=11;});};
+  col(A,xL);col(B,xR);
+  ctx.strokeStyle='rgba(60,40,20,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px+pw/2,top-8);ctx.lineTo(px+pw/2,VH-84);ctx.stroke();
   PAPER=false;btn(VW/2-70,VH-50,140,38,'Back',()=>setState('menu'),{sz:15,kind:'tag'});
 }
 function endCard(rows,y){const w=300,x=VW/2-w/2,h=24+rows.length*22;paper(x,y,w,h);tape(x+w/2,y+2,46,-.05);PAPER=true;
@@ -2808,7 +2826,7 @@ function frame(ts){
 loadSave();loadFonts();
 window.__dh={get G(){return G;},get N(){return N;},get state(){return state;},set state(v){setState(v);},get M(){return M;},get PG(){return PG;},
   mk:makeTown,newGame,toPrep,startNight,doTravel,openWorld,autoLoadout,validateLoad,placeTrap,trapLeft,trapOk,endNight,upkeep,pressGo,runDay,runDayNow,repairPlus,repairMinus,
-  ac:()=>AC,amb:()=>AMB,audBuild,SND,SND_LVL,TL:()=>TOWNLAB,WM,renderWorld,maxCrew,revealAhead,pickEvent,queueRoadEvents,queueTownEvent,queueDawnEvent,moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
+  btns:()=>btns,VW:()=>VW,VH:()=>VH,townMap,ac:()=>AC,amb:()=>AMB,audBuild,SND,SND_LVL,TL:()=>TOWNLAB,WM,renderWorld,maxCrew,revealAhead,pickEvent,queueRoadEvents,queueTownEvent,queueDawnEvent,moraleState,addNoise,addMorale,levelUp:pickUp,evChoose,pumpEvents,takeRelic,upkeep2:upkeep,toggleFort,applyForts,cyclePart,overhaul,craft,useAbility,spawnZ,killZ,wInst,hasR,PARTS,ROADS,TAGS,CLASSES,RELICS,FORTS,KITS,EV,RECIPES,
   assignWeapon,unassign,holderOf,canHold,freeHours,dayHours,tickedHours,travelCost,outRoutes,routeOk,canTravel,maxRepairH,repairRate,foodDays,eatersOn,nightTotal,ammoCost,
   update(dt){if(state==='day'&&G)updateDay(dt);if(state==='night'&&N)updateNight(dt);},
   searchNow(i){return searchOne(i);},tick(i){mapTapIndex(i);},setBot(b){BOT=b;},zHead(z){return zParts(z).h;},

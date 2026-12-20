@@ -1,13 +1,14 @@
 /* ---------- small drawn symbols for the maps (replaces letter codes) + shared label placement ---------- */
 function ovArea(a,b){const w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return w>0&&h>0?w*h:0;}
 // pick the candidate rectangle that overlaps the least. obs: [{x,y,w,h,wt}], bounds: {x,y,w,h}
-function placeRect(cands,obs,bd){
-  let best=null,bc=1e18;
-  cands.forEach((c0,i)=>{const c={x:clamp(c0.x,bd.x,Math.max(bd.x,bd.x+bd.w-c0.w)),y:clamp(c0.y,bd.y,Math.max(bd.y,bd.y+bd.h-c0.h)),w:c0.w,h:c0.h};let cost=i*.6+(Math.abs(c.x-c0.x)+Math.abs(c.y-c0.y))*.5;for(const o of obs)cost+=ovArea(c,o)*(o.wt||1);
-    const out=Math.max(0,bd.x-c.x)+Math.max(0,c.x+c.w-(bd.x+bd.w))+Math.max(0,bd.y-c.y)+Math.max(0,c.y+c.h-(bd.y+bd.h));cost+=out*90;
-    if(cost<bc){bc=cost;best=c;}});
-  return best;
+function placeRank(cands,obs,bd,idxW){
+  const out=[];
+  cands.forEach((c0,i)=>{const c={x:clamp(c0.x,bd.x,Math.max(bd.x,bd.x+bd.w-c0.w)),y:clamp(c0.y,bd.y,Math.max(bd.y,bd.y+bd.h-c0.h)),w:c0.w,h:c0.h};let cost=i*(idxW||.6)+(Math.abs(c.x-c0.x)+Math.abs(c.y-c0.y))*.5;for(const o of obs)cost+=ovArea(c,o)*(o.wt||1);
+    const oo=Math.max(0,bd.x-c.x)+Math.max(0,c.x+c.w-(bd.x+bd.w))+Math.max(0,bd.y-c.y)+Math.max(0,c.y+c.h-(bd.y+bd.h));cost+=oo*90;out.push({c,cost});});
+  out.sort((a,b)=>a.cost-b.cost);return out;
 }
+// pick the candidate rectangle that overlaps the least. obs: [{x,y,w,h,wt}], bounds: {x,y,w,h}
+function placeRect(cands,obs,bd,idxW){return placeRank(cands,obs,bd,idxW)[0].c;}
 function skull(x,y,r,col,eye){
   ctx.save();ctx.translate(x,y);ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,-r*.2,r*.8,Math.PI,0);ctx.lineTo(r*.62,r*.5);ctx.lineTo(r*.3,r*.5);ctx.lineTo(r*.3,r*.85);ctx.lineTo(-r*.3,r*.85);ctx.lineTo(-r*.3,r*.5);ctx.lineTo(-r*.62,r*.5);ctx.closePath();ctx.fill();
   ctx.fillStyle=eye||'#e8dcc0';ctx.beginPath();ctx.arc(-r*.32,-r*.15,r*.22,0,7);ctx.arc(r*.32,-r*.15,r*.22,0,7);ctx.fill();ctx.restore();

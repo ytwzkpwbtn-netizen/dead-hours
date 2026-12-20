@@ -101,3 +101,9 @@ Audio is fully synthesised in `js/audio.js` (replaces the old square/saw beeps).
 - Night ambience (`ambStart`/`ambStop`): brown-noise rumble plus slow wind under the fight; stopped by `setState` when leaving the night.
 - `audioInit` now also resumes a suspended context (iOS), and the context is suspended while the page is hidden.
 - Worst-case firefight (automatic fire, crew, hits, two explosions) peaks at 0.85 with no clipping.
+
+## Refinement pass (v0.9.4)
+- **Day screen:** the town map now spans the full width between a slim top board (day, menu, town name, noise and morale, travel, hours) and a bottom board (food, materials, ammo, group, barricade, repair, go). No side panel. `TOPH=40`, `BOTH=56`, `MH=252`; map scale is about 1.2 (buildings about 20% bigger). Gear chips sit on the map's top-left corner, which the generator keeps clear (`GZ` in `genTownMap`). Old saved maps regenerate when `t.map.mh` differs from `MH`.
+- **County map:** full-width map with a slim header. The permanent card is gone: tapping a town opens a compact trip card placed by `placeRank` where it hides the least (never the current town, chosen town, chosen road or Harbor City). Tap the card to move it to the next-best spot, tap the map to close it. The Key button still explains every symbol.
+- **Shared placement:** `placeRank`/`placeRect` in `glyphs.js`. Tests: `tests/labels.js` (county labels), `tests/townlabels.js` (building labels), `tests/cardplace.js` (what the card covers), `tests/layout.py` (no overlapping or off-screen buttons at 7 phone sizes), `tests/pacing.js`.
+- Polish: help screen rewritten in two columns to match the current game; armory round chip no longer overlaps weapon names; night HUD weapon names fit; gear popup no longer overlaps its Close button; better contrast on tag-button subtitles; `STD`/round chip handling; `VERSION` 0.9.4.

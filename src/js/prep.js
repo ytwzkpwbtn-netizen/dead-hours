@@ -57,8 +57,9 @@ function drawSocket(s,tm,hover){
   plate(s.x,s.y,s.w,s.h);
   if(s.lab)T(s.lab,s.x+8,s.y+8,7.5,'#9a958a','left','normal');
   if(show){
-    if(s.k==='you'){drawGunFit(id,s.x+36,s.y+s.h/2+3,50,20);TS(wName(id,s.w-74,10),s.x+66,s.y+s.h/2+3,10,'#ece4d0','left');}
-    else{drawGunFit(id,s.x+s.w/2,s.y+20,s.w-16,22);TS(wName(id,s.w-8,9),s.x+s.w/2,s.y+s.h-9,9,'#ece4d0','center');}
+    const rk0=G.wround[id]||'std',chip=roundOpts(id).length>1||rk0!=='std';
+    if(s.k==='you'){drawGunFit(id,s.x+36,s.y+s.h/2+3,50,20);TS(wName(id,s.w-74-(chip?30:0),10),s.x+66,s.y+s.h/2+3,10,'#ece4d0','left');}
+    else{drawGunFit(id,s.x+s.w/2,s.y+20,s.w-16,22);TS(wName(id,s.w-8-(chip?34:0),9),s.x+(s.w-(chip?34:0))/2,s.y+s.h-9,9,'#ece4d0','center');}
     if(!WEAPONS[id].inf&&!WEAPONS[id].res)icon('ammo',s.x+s.w-9,s.y+9,.6,'#b8a882');
     const rk=G.wround[id]||'std';if(roundOpts(id).length>1||rk!=='std'){const bx=s.x+s.w-34,by=s.y+s.h-15;T(rk==='std'?'STD':ROUNDS[rk].l,bx+16,by+7,9,rk==='std'?'#8f8678':'#e0b060','center','stencil');btns.push({x:bx+BTNOX,y:by-2,w:32,h:16,fn:()=>cycleRound(id)});}
     const cd=condOf(id);if(cd<100&&!WEAPONS[id].inf){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(s.x+8,s.y+s.h-6,s.w-16,3);ctx.fillStyle=cd<30?'#c8584a':cd<65?'#c9a04a':'#7a9a50';ctx.fillRect(s.x+8,s.y+s.h-6,(s.w-16)*cd/100,3);}}
