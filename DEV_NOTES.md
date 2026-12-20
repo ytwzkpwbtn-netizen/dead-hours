@@ -92,3 +92,12 @@ New modules: `extra.js` (data tables: ROADS, TAGS, CLASSES, RELICS, PARTS, ROUND
 - **Maps:** `glyphs.js` holds drawn symbols (skulls, tag badges, road glyphs) and `placeRect` (least-overlap label placement with clamping). County map: tokens show a road symbol plus days, tags are badges, danger is skulls (a guess until scouted), card rows are Road / Food needed / Danger / What is there / Loot, and a Key button explains every symbol. Town map: building labels use `placeRect`. `tests/labels.js` and `tests/townlabels.js` count overlaps across hundreds of generated maps (about 0 in 400 and 1 in 300).
 - **Day panel:** food shows days left, group shows how many are hurt, barricade shows Solid/Damaged/Failing, plan text and HP numbers removed.
 - Balance retuned after the pacing change: NIGHT_K [17,10.3,1.85], final night x1.02, Juggernaut 950 HP. Bot (80 runs): 52% at skill .5, 61% at .7.
+
+## Sound (v0.9.3)
+Audio is fully synthesised in `js/audio.js` (replaces the old square/saw beeps). Chain: voices -> `out` -> soft tanh saturation -> compressor -> speakers, with a dark generated room reverb on a send.
+- `SND[name](A,t,v)` schedules a sound's layers on any context, so `tests/sound.py` can render every sound offline in Chrome and print peak, tail length, spectrum and an A-weighted "bright" share (`python3 src/tests/sound.py [preview.wav]` also writes a listening preview).
+- Gunshots are layered: a highpassed crack, a bandpassed supersonic snap, a lowpassed body, a pitch-dropping thump and a reverb tail. Weapons choose a sound with `snd:'...'` in `WEAPONS` (pistol, revolver, smg, shotgun, rifle, amr, bow, flare, nail, launch, throw, melee, saw, flame); suppressed guns play `supp`. `SND_LVL` sets per-weapon loudness.
+- Impacts (`hit`, `head`, `kill`, `bar`, `splinter`) are low sine thumps plus filtered noise; the dead use filtered sawtooth formants (`groan`) and a distorted sweep (`scream`).
+- Night ambience (`ambStart`/`ambStop`): brown-noise rumble plus slow wind under the fight; stopped by `setState` when leaving the night.
+- `audioInit` now also resumes a suspended context (iOS), and the context is suspended while the page is hidden.
+- Worst-case firefight (automatic fire, crew, hits, two explosions) peaks at 0.85 with no clipping.

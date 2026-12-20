@@ -23,39 +23,6 @@ const FONT="'DH Type','Special Elite','Courier New',monospace";
 const C={bg:'#0c0e10',panel:'#171b1e',panel2:'#20262a',line:'#3c464c',amber:'#d2a04e',red:'#b4442f',green:'#7f9d5c',txt:'#e6e0d2',dim:'#8d959a',ink:'#0b0908'};
 let btns=[];
 
-/* ---------- audio ---------- */
-let AC=null,NB=null;
-function audioInit(){if(AC||(typeof M!=='undefined'&&M.mute))return;try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*0.5,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b;}catch(e){AC=null;}}
-function tone(f,d,type,vol,slide){if(!AC||M.mute)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),t+d);g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);}catch(e){}}
-function noise(d,vol,freq){if(!AC||M.mute||!NB)return;try{const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=NB;f.type='lowpass';f.frequency.value=freq||2000;g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+d);}catch(e){}}
-const lastSfx={};
-function sfx(k){const now=performance.now();if(lastSfx[k]&&now-lastSfx[k]<(k==='hit'||k==='bar'||k==='saw'?70:25))return;lastSfx[k]=now;
-  switch(k){
-    case'pistol':noise(.12,.12,3200);tone(190,.1,'square',.05,.4);break;
-    case'revolver':noise(.2,.18,2400);tone(110,.18,'sawtooth',.07,.4);break;
-    case'smg':noise(.07,.08,3600);tone(230,.05,'square',.03,.5);break;
-    case'shotgun':noise(.3,.22,1800);tone(85,.22,'sawtooth',.08,.4);break;
-    case'rifle':noise(.26,.18,4200);tone(130,.2,'sawtooth',.06,.35);break;
-    case'bow':tone(300,.12,'triangle',.06,2.2);noise(.06,.04,5000);break;
-    case'saw':noise(.1,.09,1400);tone(70,.08,'sawtooth',.05,1.2);break;
-    case'boom':noise(.6,.3,900);tone(60,.5,'sawtooth',.12,.4);break;
-    case'hit':tone(115,.05,'triangle',.05,.6);break;
-    case'head':tone(260,.07,'triangle',.07,.5);break;
-    case'kill':tone(90,.14,'sawtooth',.06,.4);break;
-    case'reload':tone(500,.04,'square',.03);setTimeout(()=>tone(380,.05,'square',.03),130);break;
-    case'bar':noise(.1,.07,500);break;
-    case'trap':tone(200,.12,'square',.07,.3);noise(.1,.1,1500);break;
-    case'tap':tone(620,.04,'square',.035);break;
-    case'door':noise(.3,.08,700);break;
-    case'find':tone(520,.08,'triangle',.06);setTimeout(()=>tone(780,.1,'triangle',.06),70);break;
-    case'night':tone(110,.9,'sawtooth',.07,.6);break;
-    case'dawn':tone(330,.25,'triangle',.07);setTimeout(()=>tone(440,.25,'triangle',.07),200);setTimeout(()=>tone(660,.4,'triangle',.07),400);break;
-    case'bad':tone(160,.35,'sawtooth',.08,.5);break;
-    case'groan':noise(.6,.035,380);tone(rnd(62,92),.7,'sawtooth',.022,.75);break;
-    case'splinter':noise(.12,.06,1100);tone(150,.06,'triangle',.03,.5);break;
-    case'scream':tone(420,.35,'sawtooth',.05,.5);break;
-  }}
-
 /* ---------- persistent state ---------- */
 let M={best:0,wins:0,runs:0,mute:false};
 let G=null,N=null,state='menu',stateT=0,hasSave=false,BOT=null;
@@ -63,7 +30,7 @@ const ptrs=new Map();
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({M,run:(G&&G.alive&&state!=='over'&&state!=='win'&&state!=='night')?G:null}));}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s){Object.assign(M,s.M||{});if(s.run&&s.run.town&&s.run.world&&s.run.alive){G=s.run;hasSave=true;}}}catch(e){}}
 let FADE=0;
-function setState(s){if(s!==state)FADE=.28;state=s;stateT=0;}
+function setState(s){if(s!==state){FADE=.28;if(state==='night')ambStop();}state=s;stateT=0;}
 
 /* ---------- input ---------- */
 function ptr(e){return{x:(e.clientX-OXp)/SC,y:(e.clientY-OYp)/SC};}
@@ -72,4 +39,4 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();const q=ptr
 cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const q=ptr(e);p.x=q.x;p.y=q.y;});
 const upH=e=>{const p=ptrs.get(e.pointerId);if(!p)return;onUp(p);ptrs.delete(e.pointerId);};
 cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='night'&&N)N.paused=true;if(document.hidden)persist();});
+document.addEventListener('visibilitychange',()=>{if(AC){try{document.hidden?AC.suspend():AC.resume();}catch(e){}}if(document.hidden&&state==='night'&&N)N.paused=true;if(document.hidden)persist();});

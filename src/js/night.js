@@ -72,7 +72,7 @@ function startNight(){
   if(N.tower){const best=N.crew.find(c=>c.cls==='marksman')||N.crew[0];if(best)best.tower=true;}
   slots.forEach(id=>N.P.mags[id]=wi(id).mag);
   if(t.boss)N.bossAt={butcher:16,choir:12,harbor:0}[t.boss];
-  setState('night');sfx('night');
+  setState('night');sfx('night');ambStart();
 }
 function syncThrown(){for(const k of['molotov','pipe']){const id=k==='pipe'?'pipebomb':k;if(G.xs[k]>0&&!G.weapons.includes(id))G.weapons.push(id);}}
 function curId(){return N.P.slots[N.slot]||N.P.slots[0];}
@@ -150,8 +150,8 @@ function shoot(src,id,ang,opt){
   }
   if(w.flare){N.flare=Math.max(N.flare,hasR('lamp')?14:7);fxText(mx,my-40,'FLARE');}
   N.fx.push({k:'fl',x:mx,y:my,life:.06,max:.06,r:(w.kind==='mini'?10:7)*src.s});
-  N.mlight=Math.max(N.mlight,w.kind==='saw'||w.melee?0:.07);N.mx=mx;N.my=my;sfx(w.snd);
-  if(w.snd==='shotgun'||w.snd==='revolver'||w.snd==='rifle')N.shake=Math.max(N.shake,2.2);
+  N.mlight=Math.max(N.mlight,w.kind==='saw'||w.melee?0:.07);N.mx=mx;N.my=my;sfx(w.sil?'supp':w.snd);
+  if(!w.sil&&(w.snd==='shotgun'||w.snd==='revolver'||w.snd==='rifle'||w.snd==='amr'))N.shake=Math.max(N.shake,w.snd==='amr'?4:2.2);
   if(w.kind!=='saw'&&!w.melee&&w.kind!=='bow'&&w.kind!=='xbow'&&!w.flame)part(sh.x+6*src.s,sh.y+3,rnd(10,60),rnd(-110,-50),src.y+rnd(-4,6),'#b0903e',2.2,true,2);
 }
 
